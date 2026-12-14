@@ -42,7 +42,7 @@ Från den egna datorn:
 - [ ] `curl -s https://<namn>/` svarar `Reläet för Midsommarnattens tjuv` (giltigt certifikat,
       ingen `-k`).
 - [ ] `curl -sI http://<namn>/health` svarar `308` med `Location: https://<namn>/health`.
-- [ ] `curl -sI http://<namn>/mac` svarar **inte** med 308 (502 nu, eftersom reläet inte finns).
+- [ ] `curl -sI http://<ip>/mac` svarar **inte** med 308 (502 nu, eftersom reläet inte finns).
 - [ ] `curl -sI https://<namn>/health`, `/kille/halsa`, `/ormtornet/halsa` och `/narvaro` svarar
       alla `502`: vägarna finns men tjänsterna inte än.
 
@@ -52,7 +52,7 @@ Från den egna datorn:
 - [ ] På servern: `sh /root/msnt-relay/installera.sh`.
 - [ ] `systemctl status msnt-relay msnt-relay-update.timer` visar båda aktiva.
 - [ ] `curl -s https://<namn>/health` svarar `{"ok":true,…,"connections":0,…}`.
-- [ ] `curl -sI http://<namn>/mac` svarar 200 över vanlig http.
+- [ ] `curl -sI http://<ip>/mac` svarar 200 över vanlig http.
 - [ ] `nc -vz <ip> 8661` lyckas.
 - [ ] `systemctl start msnt-relay-update.service` går igenom, och `journalctl -u msnt-relay-update`
       visar inget fel.

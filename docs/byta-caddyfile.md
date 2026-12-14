@@ -63,8 +63,9 @@ Utifrån, från den egna datorn:
 - [ ] `curl -s https://<namn>/kille/halsa` svarar `{"ok":true,…}`.
 - [ ] `curl -s -H 'Origin: https://thohig.github.io' https://<namn>/ormtornet/halsa` svarar
       `{"ok":true,…}` med rätt version.
-- [ ] `curl -sI http://<namn>/mac` svarar 200 över vanlig http, och `curl -sI http://<namn>/health`
-      svarar 308 till https.
+- [ ] `curl -sI http://<ip>/mac` svarar 200 över vanlig http, och `curl -sI http://<namn>/health`
+      svarar 308 till https. (`http://<namn>/mac` svarar också 308: Caddy skickar själv namnet
+      till https. Macen använder IP-adressen.)
 - [ ] `curl -sI https://<namn>/narvaro` svarar 502 (reserverad, ingen tjänst än).
 - [ ] `nc -vz <ip> 8661` lyckas (Macen).
 - [ ] Öppna alla tre spelen från GitHub Pages och anslut till servern en gång var.

@@ -25,7 +25,7 @@ väg eller en ny port ändras det här, i serverrepot.
 | Kille | kille | `deploy/installera.sh` | `docs/server.md`, `docs/oppna-bord.md`, `deploy/` |
 | Ormtornet | ormtornet | `deploy/installera.sh` | `docs/server.md`, `docs/niva4.md`, `docs/salen.md`, `deploy/` |
 
-Läget 2026-12-14.
+Läget 2026-12-14. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC.
 
 ## Servern
 
@@ -84,7 +84,7 @@ Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
   | Väg | Till | Över vanlig http |
   |---|---|---|
   | `/net`, `/health` | 127.0.0.1:8660 | vidare till https |
-  | `/mac*` | 127.0.0.1:8660 | **ja, utan https**: en gammal Macs webbläsare klarar inte https |
+  | `/mac*` | 127.0.0.1:8660 | **ja, utan https, över IP-adressen** (`http://<ip>/mac`): en gammal Macs webbläsare klarar inte https. Över sslip.io-namnet skickar Caddy ändå vidare till https, eftersom Caddy själv lägger till det för namnet. |
   | `/kille*` | 127.0.0.1:8787 | vidare till https |
   | `/ormtornet*` | 127.0.0.1:8790 | vidare till https |
   | `/narvaro*` | 127.0.0.1:8800, reserverad: svarar 502 tills en tjänst finns | vidare till https |
@@ -218,11 +218,30 @@ Annalerna, repriserna och Killes sparade bord följer inte med en ny server. De 
 - När IP-adressen ska bytas, eller spelen blir fler än tre eller fyra: en egen domän gör att
   tjänster kan flyttas mellan servrar utan att spelen byggs om.
 
+## Läget på servern
+
+Senast undersökt 2026-12-14, bara läst utom bytet av Caddyfile:
+
+- Ubuntu 26.04.1, Node v22.22.1, Caddy 2.6.2. Omkring 600 MB av 3,8 GB minne används, och
+  disken är 7 % full.
+- `ufw` och de lyssnande portarna stämmer med portlistan. SSH tar bara nycklar.
+- Reläets fyra filer är likadana som i `tools/relay/server/` i arcadesv. Killes och Ormtornets
+  filer är likadana som i deras `deploy/` (utom en kommentarsrad i `ormtornet.service`).
+- **Caddyfile byttes 2026-12-14 07:01 UTC** med `caddy/installera.sh`, när ingen spelade. Före
+  bytet gick den nya filen igenom `caddy validate`, och den tolkade konfigurationen jämfördes med
+  den gamla: likadan, utom den nya vägen `/narvaro`. Den gamla ligger i
+  `/etc/caddy/Caddyfile.fore-20261214-070149`, och `kille.caddy` och `ormtornet.caddy` heter nu
+  `*.oanvand`. Efteråt svarade alla tre hälsoadresserna, `/net` och `/kille` tog emot WebSocket,
+  `http://<ip>/mac` svarade 200 och port 8661 var öppen.
+- `cloud-init status` visar `error`, från omstarten 2026-12-12: steget `init-local` hittade inte
+  `/sys/class/net/enp1s0/operstate`. Installationen gick igenom första gången och allt fungerar.
+- Kvar i `/etc/caddy/` från förr: `Caddyfile.bak`, `Caddyfile.fore-kille` och
+  `Caddyfile.fore-ormtornet`. Ofarliga.
+
 ## Kvar att göra
 
-- **Byta Caddyfile på den riktiga servern** till den i serverrepot, med en enda omladdning när
-  ingen spelar ([byta-caddyfile.md](byta-caddyfile.md)). Prova först receptet på en tillfällig
-  server ([testa-fran-noll.md](testa-fran-noll.md)).
+- **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
+  Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern nedan).
 - **Extern övervakning** av de tre hälsoadresserna, med larm till telefonen. Viktigast, eftersom
   Ormtornet nu kräver servern.
 - **Säkerhetskopior** av `/var/lib/ormtornet` (annalerna) och `/var/lib/kille-bord`, till
