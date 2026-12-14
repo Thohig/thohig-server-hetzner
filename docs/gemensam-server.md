@@ -26,7 +26,8 @@ väg eller en ny port ändras det här, i serverrepot.
 | Kille | kille | `deploy/installera.sh` | `docs/server.md`, `docs/oppna-bord.md`, `deploy/` |
 | Ormtornet | ormtornet | `deploy/installera.sh` | `docs/server.md`, `docs/niva4.md`, `docs/salen.md`, `deploy/` |
 
-Läget 2026-12-14. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC.
+Läget 2026-12-14. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC, och
+processorgränserna och trafikvakten sedan 10.27 UTC.
 
 ## Servern
 
@@ -261,7 +262,8 @@ Annalerna, repriserna och Killes sparade bord följer inte med en ny server. De 
 
 ## Läget på servern
 
-Senast undersökt 2026-12-14, bara läst utom bytet av Caddyfile:
+Senast undersökt 2026-12-14, bara läst utom bytet av Caddyfile och utläggningen av processorgränserna
+och trafikvakten:
 
 - Ubuntu 26.04.1, Node v22.22.1, Caddy 2.6.2. Omkring 600 MB av 3,8 GB minne används, och
   disken är 7 % full.
@@ -276,6 +278,12 @@ Senast undersökt 2026-12-14, bara läst utom bytet av Caddyfile:
   `http://<ip>/mac` svarade 200 och port 8661 var öppen.
 - `cloud-init status` visar `error`, från omstarten 2026-12-12: steget `init-local` hittade inte
   `/sys/class/net/enp1s0/operstate`. Installationen gick igenom första gången och allt fungerar.
+- **Processorgränserna och trafikvakten lades ut 2026-12-14 kl. 10.27 UTC**, när ingen spelade.
+  De nya tjänstefilerna för reläet, Kille och Ormtornet lades in och systemd laddades om.
+  `CPUQuota` och `IPAccounting` slog igenom utan omstart, så inga partier bröts. Efteråt räknade
+  alla tre spelen sin trafik. `trafik/installera.sh` tog över månadens summa från
+  `ormtornet-trafik` och tog bort den. `/var/lib/ormtornet-trafik` står kvar. De gamla tjänstefilerna
+  ligger i `/root/utlagg-20261214/*.fore`.
 - Kvar i `/etc/caddy/` från förr: `Caddyfile.bak`, `Caddyfile.fore-kille` och
   `Caddyfile.fore-ormtornet`. Ofarliga.
 
@@ -291,12 +299,5 @@ Senast undersökt 2026-12-14, bara läst utom bytet av Caddyfile:
 - **Kontrollera SSH:** ingen inloggning med lösenord (`cloud-init.yaml` stänger av det på en ny
   server; kontrollera den riktiga). Port 22 går inte att låsa till din egen IP-adress så länge
   utläggningen kommer från GitHub Actions.
-- **Lägg ut processorgränserna och trafikvakten** (ändrade i repona 2026-12-14, inte på
-  servern än). För varje spel: kopiera den nya tjänstefilen (`msnt-relay.service` från arcadesv,
-  `kille-bord.service` och `ormtornet.service` från spelens `deploy/`) till
-  `/etc/systemd/system/`, kör `systemctl daemon-reload` och starta om tjänsten när ingen spelar.
-  Spelens `installera.sh` gör samma sak, men Killes och Ormtornets vill ha utläggningsnyckeln
-  igen. Kör sedan `sh trafik/installera.sh` härifrån; den säger till om ett spel ännu inte räknar
-  sin trafik. Caddy rörs inte.
 - **sslip.io är ett beroende** som alla tre spelen delar. En egen domän tar bort det och gör det
   möjligt att byta server utan att bygga om spelen.
