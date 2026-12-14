@@ -13,6 +13,7 @@ servern: ändra här.
 | Node och Caddy | serverrepot | `cloud-init.yaml` |
 | Alla vägar i Caddy, också för spel som inte är installerade än | serverrepot | `caddy/Caddyfile` |
 | `ufw` och portlistan | serverrepot | `cloud-init.yaml`, avsnitten Portlistan och Brandväggen nedan |
+| Trafikvakten för hela servern | serverrepot | `trafik/`, avsnittet Trafikvakten nedan |
 | De gemensamma reglerna för spelen | serverrepot | det här dokumentet |
 | Spelets tjänst i systemd, utläggningsskript och kod | spelets repo | se tabellen nedan |
 
@@ -50,13 +51,17 @@ Spelens filer kommer alltid från GitHub Pages. Servern tar bara emot spelens me
 | Vägar genom Caddy | `/net`, `/health`, `/mac*` | `/kille*` | `/ormtornet*` |
 | Hälsa | `/health` | `/kille/halsa` | `/ormtornet/halsa` |
 | Minnesgräns | 256 MB | 256 MB (`MemoryMax`) | 1 GB för allt (`MemoryMax`), `GOMEMLIMIT=48MiB` per torn |
-| Sparar på disk | Rapporter om spel som gått isär | Ett bord per fil i `/var/lib/kille-bord/bord` | Annaler och repriser i `/var/lib/ormtornet`, högst 200 MB och 30 dagar |
+| Processorgräns (`CPUQuota`) | 100 % | 100 % | 150 % |
+| Sparar på disk | Inget; rapporterna om spel som gått isär står bara i journalen | Ett bord per fil i `/var/lib/kille-bord/bord`, högst 200 bord, och filen tas bort när bordet stängs | Annaler och repriser i `/var/lib/ormtornet`, högst 200 MB och 30 dagar |
 | Överlever en omstart | Nej, pågående partier bryts | Ja, borden läses in igen | Nej, pågående vandringar bryts; annalerna och repriserna finns kvar |
 | Om servern ligger nere | Spel på samma nät, och AppleTalk på Mac | Rum i fliken (WebRTC) som reserv | Bara Mac-programmet |
 
 Alla tre tjänsterna körs med `DynamicUser`, `Restart=always` och skydden i systemd
 (`ProtectSystem=strict`, `NoNewPrivileges` och så vidare). Tillsammans får de högst cirka 1,5 GB av
-4 GB. Hela servern använde 641 MB med bara reläet igång (2026-12-12), och ett torn i Ormtornet
+4 GB. Processorgränsen gör att inget spel kan ta båda processorerna: Kille och reläet får högst en
+var, Ormtornet en och en halv. Alla tre har `IPAccounting=yes`, så att trafikvakten ser hur mycket
+varje spel skickar. Disken växer inte obegränsat i något av spelen, och journalen har systemds egen
+gräns. Hela servern använde 641 MB med bara reläet igång (2026-12-12), och ett torn i Ormtornet
 ungefär 20 MB.
 
 ## Portlistan
@@ -109,6 +114,33 @@ Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
 127.0.0.1 och nås genom Caddy, utom reläets 8661 för Macen. Port 22 kan inte låsas till din egen
 IP-adress i `ufw`, eftersom utläggningen av Kille och Ormtornet kommer från GitHub Actions.
 
+## Trafikvakten
+
+Det enda en främling kan kosta ägaren är utgående trafik över de 20 TB i månaden som ingår hos
+Hetzner. `trafik/servertrafik` körs en gång i timmen (`servertrafik.timer`) och räknar hur mycket
+servern har skickat ut den här månaden, och hur mycket varje spel har skickat:
+
+| Den här månaden | Händer |
+|---|---|
+| över 5 TB | En varning i journalen (`journalctl -t servertrafik`) och i `/var/lib/servertrafik/varning`. |
+| över 15 TB | Spelet som har skickat mest stoppas. |
+| över 18 TB | Alla spelen stoppas. |
+
+- Ett stoppat spel stoppas igen varje timme resten av månaden, om en utläggning startar det. När
+  månaden byts startas det igen.
+- Hela serverns trafik läses från nätkortets räknare. Spelens del räknas av systemd
+  (`IPAccounting=yes` i spelens tjänster) och omfattar också det som går genom Caddy. Har inget
+  spel räknat något stoppas alla över 15 TB, hellre än inget.
+- Läget för varje spel står i `/var/lib/servertrafik/spel`: tjänsten, månaden, räknaren förra
+  timmen och summan i byte.
+- Installeras med `sh trafik/installera.sh` som root. Första gången tar den över månadens summa
+  från Ormtornets gamla vakt (`ormtornet-trafik`) och tar bort den.
+- `verktyg/testa-trafikvakt.sh` provar vakten på den egna datorn och körs av
+  `verktyg/kontrollera.sh`.
+
+Vakten byggdes i Ormtornet 2026-12-12 och flyttades hit 2026-12-14, eftersom den räknar hela
+serverns trafik men då bara kunde stoppa Ormtornet.
+
 ## Gemensamma regler för spelen
 
 - Tjänsterna tar bara emot anslutningar med `Origin` `https://thohig.github.io`.
@@ -122,6 +154,10 @@ IP-adress i `ufw`, eftersom utläggningen av Kille och Ormtornet kommer från Gi
 - Varje tjänst har en hälsoadress som svarar utan att något ändras. Den visar också om någon
   spelar (`"connections":0`, `"bord":0` och `"torn":0`), så att `caddy/installera.sh` kan vänta.
 - Varje tjänst lyssnar bara på 127.0.0.1, på sin port i portlistan, och har en minnesgräns.
+- Varje tjänst har en processorgräns (`CPUQuota`) under 200 %, så att de andra spelen alltid får
+  plats, och `IPAccounting=yes` för trafikvakten.
+- Det ett spel sparar på disk har en övre gräns: ett tak för antalet filer eller deras storlek, och
+  att gamla filer tas bort.
 
 ## Hemligheterna i GitHub Actions
 
@@ -173,9 +209,11 @@ står i [testa-fran-noll.md](testa-fran-noll.md).
    till `main`.
 5. **Ormtornet:** samma sak med `deploy/installera.sh` och `ORMTORNET_SSH_*`. Pusha till
    `main`.
-6. **Kontrollera** `/health`, `/kille/halsa` och `/ormtornet/halsa` genom sslip.io-namnet.
+6. **Trafikvakten:** kopiera `trafik/` i serverrepot till servern och kör `sh installera.sh` som
+   root.
+7. **Kontrollera** `/health`, `/kille/halsa` och `/ormtornet/halsa` genom sslip.io-namnet.
 
-Caddy laddas aldrig om i stegen 2–5: vägarna finns redan.
+Caddy laddas aldrig om i stegen 2–6: vägarna finns redan.
 
 Annalerna, repriserna och Killes sparade bord följer inte med en ny server. De finns bara i
 `/var/lib/` på den gamla.
@@ -188,8 +226,10 @@ Annalerna, repriserna och Killes sparade bord följer inte med en ny server. De 
   i `cloud-init.yaml`). Lägg ut den med `caddy/installera.sh` när ingen spelar. Det är den enda
   omladdningen spelet orsakar, och den kan göras långt innan spelet är klart. Allt nytt i spelet
   läggs sedan bakom den vägen.
-- **I spelets repo:** en egen tjänst i systemd med `DynamicUser`, minnesgräns och skydden i
-  systemd, på sin port på 127.0.0.1.
+- **I spelets repo:** en egen tjänst i systemd med `DynamicUser`, minnesgräns, `CPUQuota`,
+  `IPAccounting=yes` och skydden i systemd, på sin port på 127.0.0.1.
+- **I serverrepot:** tjänstens namn i `TJANSTER` i `trafik/servertrafik` och i listan i
+  `trafik/installera.sh`.
 - En `installera.sh` som går att köra igen och som inte rör Caddy eller `ufw`.
 - En utläggningsnyckel som bara får köra ett tvingat kommando, och som lägger tillbaka förra
   versionen om den nya inte svarar.
@@ -204,8 +244,9 @@ Annalerna, repriserna och Killes sparade bord följer inte med en ny server. De 
 - **Minnet.** Tjänsterna får idag högst cirka 1,5 GB av 4 GB. Ett spel där servern räknar själv
   tar mer än ett kortspel. Mät med robotar innan gränsen sätts, som Ormtornet gjorde.
 - **Processorn delas.** CX23 har 2 delade vCPU. Turordningsspel märks knappt, men ett realtidsspel
-  som skickar 20–60 uppdateringar i sekunden kan påverka de andra. Ge tunga tjänster en gräns för
-  processortid (`CPUQuota`).
+  som skickar 20–60 uppdateringar i sekunden kan påverka de andra. Varje spel har en gräns
+  (`CPUQuota`), men summan av gränserna är redan större än två processorer, så ett tungt spel får
+  ändå de andra att gå långsammare. Ge det en lägre gräns, eller `CPUWeight`.
 - **Fler spel som kräver servern.** Övervakning och säkerhetskopior blir viktigare för varje spel.
   Ge gärna varje spel en reserv när servern ligger nere, som Killes rum i fliken.
 - **Mer att hålla ordning på.** Varje spel ger fler hemligheter, fler nycklar och fler steg när
@@ -241,7 +282,7 @@ Senast undersökt 2026-12-14, bara läst utom bytet av Caddyfile:
 ## Kvar att göra
 
 - **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
-  Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern nedan).
+  Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern ovan).
 - **Extern övervakning** av de tre hälsoadresserna, med larm till telefonen. Viktigast, eftersom
   Ormtornet nu kräver servern.
 - **Säkerhetskopior** av `/var/lib/ormtornet` (annalerna) och `/var/lib/kille-bord`, till
@@ -250,7 +291,12 @@ Senast undersökt 2026-12-14, bara läst utom bytet av Caddyfile:
 - **Kontrollera SSH:** ingen inloggning med lösenord (`cloud-init.yaml` stänger av det på en ny
   server; kontrollera den riktiga). Port 22 går inte att låsa till din egen IP-adress så länge
   utläggningen kommer från GitHub Actions.
-- **Trafikvakten** i Ormtornet (`ormtornet-trafik`) räknar trafiken för hela servern men stoppar
-  bara Ormtornet. Flytta den hit om fler spel ska kunna stoppas.
+- **Lägg ut processorgränserna och trafikvakten** (ändrade i repona 2026-12-14, inte på
+  servern än). För varje spel: kopiera den nya tjänstefilen (`msnt-relay.service` från arcadesv,
+  `kille-bord.service` och `ormtornet.service` från spelens `deploy/`) till
+  `/etc/systemd/system/`, kör `systemctl daemon-reload` och starta om tjänsten när ingen spelar.
+  Spelens `installera.sh` gör samma sak, men Killes och Ormtornets vill ha utläggningsnyckeln
+  igen. Kör sedan `sh trafik/installera.sh` härifrån; den säger till om ett spel ännu inte räknar
+  sin trafik. Caddy rörs inte.
 - **sslip.io är ett beroende** som alla tre spelen delar. En egen domän tar bort det och gör det
   möjligt att byta server utan att bygga om spelen.

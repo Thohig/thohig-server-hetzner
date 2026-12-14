@@ -5,7 +5,7 @@
 #
 # 1. Caddyfile i cloud-init.yaml (Caddyfile.mall) är likadan som caddy/Caddyfile.
 # 2. cloud-init.yaml är giltig YAML, om ruby eller python3 med yaml finns.
-# 3. Skripten går att läsa för sh.
+# 3. Skripten går att läsa för sh, och trafikvakten klarar sitt test (verktyg/testa-trafikvakt.sh).
 # 4. caddy/Caddyfile går igenom caddy validate, om caddy finns.
 # 5. Inget som ser ut som en IP-adress, en privat nyckel eller ett sslip.io-namn med siffror
 #    står i repot.
@@ -52,9 +52,11 @@ fi
 head -n 1 cloud-init.yaml | grep -qx '#cloud-config' || fel "cloud-init.yaml börjar inte med #cloud-config"
 
 # 3. Skripten.
-for f in caddy/installera.sh verktyg/kontrollera.sh; do
+for f in caddy/installera.sh trafik/servertrafik trafik/installera.sh verktyg/kontrollera.sh \
+  verktyg/testa-trafikvakt.sh; do
   if sh -n "$f"; then ok "sh -n $f"; else fel "sh -n $f"; fi
 done
+sh verktyg/testa-trafikvakt.sh || fel "verktyg/testa-trafikvakt.sh"
 
 # 4. Caddy, med ett påhittat namn i stället för SERVERNAMN.
 if command -v caddy > /dev/null 2>&1; then

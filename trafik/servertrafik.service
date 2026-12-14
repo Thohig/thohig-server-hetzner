@@ -1,0 +1,8 @@
+[Unit]
+Description=Trafikvakten för hela servern (docs/gemensam-server.md i serverrepot)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/servertrafik
+StateDirectory=servertrafik
+Environment=TRAFIK_DIR=/var/lib/servertrafik

@@ -1,0 +1,10 @@
+[Unit]
+Description=Trafikvakten för hela servern, en gång i timmen
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=2m
+
+[Install]
+WantedBy=timers.target

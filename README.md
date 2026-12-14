@@ -2,7 +2,7 @@
 
 Grunden för servern hos Hetzner som tre spel delar: **Midsommarnattens tjuv** (arcadesv),
 **Kille** och **Ormtornet**. Repot äger Ubuntu-grunden, Node, Caddy med alla spelens vägar,
-brandväggen, portlistan och de gemensamma reglerna. Spelen äger sin tjänst, sitt
+brandväggen, trafikvakten, portlistan och de gemensamma reglerna. Spelen äger sin tjänst, sitt
 utläggningsskript och sin kod, i sina egna repon.
 
 Hur servern hänger ihop står i [docs/gemensam-server.md](docs/gemensam-server.md).
@@ -12,6 +12,8 @@ Hur servern hänger ihop står i [docs/gemensam-server.md](docs/gemensam-server.
 | [`cloud-init.yaml`](cloud-init.yaml) | Klistras in när servern skapas. Ger säkerhetsuppdateringar, SSH bara med nycklar, Node, Caddy med alla vägar och `ufw`. |
 | [`caddy/Caddyfile`](caddy/Caddyfile) | Alla vägar för alla spel. Källan; `cloud-init.yaml` har en kopia. |
 | [`caddy/installera.sh`](caddy/installera.sh) | Lägger en ändrad Caddyfile på servern och laddar om Caddy först när ingen spelar. |
+| [`trafik/servertrafik`](trafik/servertrafik) | Trafikvakten: räknar serverns och varje spels utgående trafik varje timme, och stoppar spelet som skickar mest över 15 TB i månaden. Installeras med [`trafik/installera.sh`](trafik/installera.sh). |
+| [`verktyg/testa-trafikvakt.sh`](verktyg/testa-trafikvakt.sh) | Provar trafikvakten på den egna datorn. Körs av `kontrollera.sh`. |
 | [`verktyg/kontrollera.sh`](verktyg/kontrollera.sh) | Körs på den egna datorn före varje ändring på servern: kopian, YAML, skripten och att inga adresser eller nycklar står i repot. |
 | [`docs/testa-fran-noll.md`](docs/testa-fran-noll.md) | Checklista: bygg en tillfällig server från noll och kontrollera alla tre spelen. |
 | [`docs/byta-caddyfile.md`](docs/byta-caddyfile.md) | Checklista: byta Caddyfile på den riktiga servern, med den enda omladdningen. |
@@ -52,6 +54,8 @@ och nycklar, och säger ifrån.
    för IPv4-adressen. Mac-versionen av Midsommarnattens tjuv har adressen inbyggd.
 4. **Installera spelen**, vart och ett från sitt eget repo, i den ordning som står i
    docs/gemensam-server.md, Bygga upp servern igen.
+5. **Installera trafikvakten:** kopiera `trafik/` till servern och kör `sh installera.sh` som
+   root.
 
 ## Ändra Caddy
 

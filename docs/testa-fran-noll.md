@@ -76,7 +76,12 @@ Från den egna datorn:
 - [ ] `ssh -T -i /tmp/ormtornet-test ormtornet-deploy@<ip> < ormtornet-linux` svarar `utlagd: test1`.
 - [ ] `curl -s -H 'Origin: https://thohig.github.io' https://<namn>/ormtornet/halsa` svarar
       `{"ok":true,"torn":0,…}`.
-- [ ] `systemctl list-timers ormtornet-trafik.timer` visar trafikvakten.
+- [ ] `scp -r trafik root@<ip>:/root/trafik`, och på servern `sh /root/trafik/installera.sh`.
+      Den ska inte säga "Obs" om något spel.
+- [ ] `systemctl list-timers servertrafik.timer` visar trafikvakten, och
+      `cat /var/lib/servertrafik/spel` har en rad för vart och ett av de tre spelen.
+- [ ] `systemctl show -p CPUQuotaPerSecUSec msnt-relay kille-bord ormtornet` visar 1s, 1s och
+      1.500000s.
 
 ## 6. caddy/installera.sh
 

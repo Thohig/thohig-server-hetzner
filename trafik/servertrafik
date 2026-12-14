@@ -1,0 +1,120 @@
+#!/bin/sh
+# Trafikvakten för hela servern (docs/gemensam-server.md, Trafikvakten). Körs en gång i timmen av
+# servertrafik.timer. Det enda en främling kan kosta ägaren är utgående trafik över det som ingår
+# hos Hetzner (20 TB i månaden), så vakten räknar hur mycket servern har skickat ut den här
+# månaden, och hur mycket varje spel har skickat.
+#
+#   Över VARNA_GB (5000):   en varning i journalen och i filen varning.
+#   Över STOPPA_GB (15000): spelet som har skickat mest den här månaden stoppas.
+#   Över ALLA_GB (18000):   alla spelen stoppas.
+#
+# Ett stoppat spel stoppas igen varje timme resten av månaden, om en utläggning startar det. När
+# månaden byts startas de igen. Se varningarna med
+#   journalctl -t servertrafik
+#
+# Hela serverns trafik räknas i nätkortets räknare i /sys. Spelens egen trafik räknas av systemd
+# (IPAccounting=yes i spelens tjänster), och omfattar också det som går till Caddy på
+# 127.0.0.1. Båda räknarna nollas vid omstart, av servern eller av tjänsten; vakten lägger då till
+# det som har gått ut sedan dess. Trafiken mellan förra timmens läsning och en omstart av en
+# tjänst räknas inte för spelet, men alltid för servern.
+set -eu
+
+VARNA_GB="${VARNA_GB:-5000}"
+STOPPA_GB="${STOPPA_GB:-15000}"
+ALLA_GB="${ALLA_GB:-18000}"
+TJANSTER="${TRAFIK_TJANSTER:-msnt-relay kille-bord ormtornet}"
+DIR="${TRAFIK_DIR:-/var/lib/servertrafik}"
+SYSTEMCTL="${TRAFIK_SYSTEMCTL:-systemctl}"
+LOGGER="${TRAFIK_LOGGER:-logger -t servertrafik}"
+
+if [ -z "${TRAFIK_FIL:-}" ]; then
+  IF=$(ip route show default | awk '{ print $5; exit }')
+  TRAFIK_FIL="/sys/class/net/$IF/statistics/tx_bytes"
+fi
+MANAD=$(date -u +%Y-%m)
+mkdir -p "$DIR"
+
+# Ökningen sedan förra gången: nu, och räknaren förra gången. En lägre räknare betyder omstart.
+okning() {
+  if [ "$1" -ge "$2" ]; then echo $(($1 - $2)); else echo "$1"; fi
+}
+
+# 1. Hela servern. lage: månaden, räknaren förra gången och summan för månaden i byte.
+NU=$(cat "$TRAFIK_FIL")
+SM=""; SENAST=0; SUMMA=0
+[ -f "$DIR/lage" ] && { read -r SM SENAST SUMMA < "$DIR/lage" || true; }
+OKNING=$(okning "$NU" "$SENAST")
+NY_MANAD=0
+if [ "$SM" != "$MANAD" ]; then
+  SUMMA=0
+  if [ -n "$SM" ]; then NY_MANAD=1; else OKNING=0; fi # första gången: räkna från nu
+fi
+SUMMA=$((SUMMA + OKNING))
+printf '%s %s %s\n' "$MANAD" "$NU" "$SUMMA" > "$DIR/lage.tmp"
+mv "$DIR/lage.tmp" "$DIR/lage"
+
+# 2. Ny månad: starta det som stoppades förra månaden.
+if [ "$NY_MANAD" -eq 1 ] && [ -f "$DIR/stoppade" ]; then
+  for T in $(cat "$DIR/stoppade"); do
+    $SYSTEMCTL start "$T" || true
+    $LOGGER -p user.notice "Ny månad: $T startas igen."
+  done
+  rm -f "$DIR/stoppade"
+fi
+
+# 3. Varje spel. spel: en rad per tjänst med månaden, räknaren förra gången och summan.
+: > "$DIR/spel.tmp"
+STORST=""; STORST_SUMMA=0
+for T in $TJANSTER; do
+  TNU=$($SYSTEMCTL show -p IPEgressBytes --value "$T" 2> /dev/null || true)
+  # Ingen räkning ("[no data]" eller inget alls): tjänsten finns inte eller saknar IPAccounting.
+  case "$TNU" in '' | *[!0-9]*) TNU=0 ;; esac
+  TM=""; TSENAST=0; TSUMMA=0
+  if [ -f "$DIR/spel" ]; then
+    RAD=$(awk -v t="$T" '$1 == t { print $2, $3, $4; exit }' "$DIR/spel")
+    [ -n "$RAD" ] && read -r TM TSENAST TSUMMA << EOF
+$RAD
+EOF
+  fi
+  TOKNING=$(okning "$TNU" "$TSENAST")
+  if [ "$TM" != "$MANAD" ]; then
+    TSUMMA=0
+    [ -n "$TM" ] || TOKNING=0
+  fi
+  TSUMMA=$((TSUMMA + TOKNING))
+  printf '%s %s %s %s\n' "$T" "$MANAD" "$TNU" "$TSUMMA" >> "$DIR/spel.tmp"
+  if [ "$TSUMMA" -gt "$STORST_SUMMA" ]; then STORST=$T; STORST_SUMMA=$TSUMMA; fi
+done
+mv "$DIR/spel.tmp" "$DIR/spel"
+
+# 4. Gränserna.
+GB=$((SUMMA / 1000000000))
+stoppa() {
+  grep -qx "$1" "$DIR/stoppade" 2> /dev/null || echo "$1" >> "$DIR/stoppade"
+}
+if [ "$GB" -ge "$ALLA_GB" ]; then
+  for T in $TJANSTER; do stoppa "$T"; done
+  printf '%s: %s GB ut, över %s GB. Alla spelen är stoppade.\n' "$MANAD" "$GB" "$ALLA_GB" > "$DIR/varning"
+  $LOGGER -p user.crit "Servern har skickat $GB GB i $MANAD, över $ALLA_GB GB. Alla spelen stoppas."
+elif [ "$GB" -ge "$STOPPA_GB" ]; then
+  if [ -n "$STORST" ]; then
+    stoppa "$STORST"
+    VEM="$STORST, som har skickat $((STORST_SUMMA / 1000000000)) GB,"
+  else
+    # Inget spel har räknat något: stoppa alla hellre än inget.
+    for T in $TJANSTER; do stoppa "$T"; done
+    VEM="alla spelen (inget spel har räknat sin trafik)"
+  fi
+  printf '%s: %s GB ut, över %s GB. Stoppade: %s\n' "$MANAD" "$GB" "$STOPPA_GB" "$(tr '\n' ' ' < "$DIR/stoppade")" > "$DIR/varning"
+  $LOGGER -p user.crit "Servern har skickat $GB GB i $MANAD, över $STOPPA_GB GB. Stoppar $VEM."
+elif [ "$GB" -ge "$VARNA_GB" ]; then
+  printf '%s: %s GB ut, över %s GB.\n' "$MANAD" "$GB" "$VARNA_GB" > "$DIR/varning"
+  $LOGGER -p user.warning "Servern har skickat $GB GB i $MANAD, över $VARNA_GB GB."
+else
+  rm -f "$DIR/varning"
+fi
+
+# 5. Stoppa allt som är stoppat den här månaden, igen om en utläggning har startat det.
+if [ -f "$DIR/stoppade" ]; then
+  for T in $(cat "$DIR/stoppade"); do $SYSTEMCTL stop "$T" || true; done
+fi
