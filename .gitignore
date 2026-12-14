@@ -1,0 +1,4 @@
+.DS_Store
+# Kopior från servern och ifyllda filer stannar på den egna datorn.
+*.lokal
+*-fore-bytet

@@ -1,0 +1,95 @@
+#cloud-config
+# Den gemensamma servern för Midsommarnattens tjuv, Kille och Ormtornet hos Hetzner
+# (Ubuntu 26.04, CX23). Klistra in hela filen i fältet "Cloud config" när servern skapas; se
+# README.md och docs/gemensam-server.md.
+#
+# Servern får grunden som spelen delar: säkerhetsuppdateringar, SSH bara med nycklar, Node,
+# Caddy med alla spelens vägar på <ip-med-bindestreck>.sslip.io och brandväggen med portlistan.
+# Spelen själva installeras efteråt, vart och ett med installera.sh från sitt eget repo.
+#
+# Filen innehåller inga hemligheter och inga adresser: namnet räknas fram från serverns
+# IPv4-adress när den startar. Caddyfile nedan är en kopia av caddy/Caddyfile; kör
+# verktyg/kontrollera.sh efter en ändring.
+package_update: true
+package_upgrade: true
+packages:
+  - nodejs
+  - caddy
+  - ufw
+  - curl
+  - unattended-upgrades
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/00-bara-nycklar.conf
+    content: |
+      # Bara nycklar: ingen inloggning med lösenord (2026-12-12)
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+
+  - path: /etc/caddy/Caddyfile.mall
+    content: |
+      # Caddy på den gemensamma servern: alla vägar för alla spel (docs/gemensam-server.md).
+      # SERVERNAMN byts mot <ip-med-bindestreck>.sslip.io när filen läggs på servern, av
+      # cloud-init.yaml eller caddy/installera.sh. Samma text står i cloud-init.yaml; kör
+      # verktyg/kontrollera.sh efter en ändring.
+      #
+      # Varje omladdning bryter alla WebSocket-förbindelser genom Caddy, i alla spel. Därför står
+      # alla vägar här från början, också för spel som inte är installerade än (de svarar 502 tills
+      # tjänsten finns), och en ny väg läggs bara till när ingen spelar (docs/byta-caddyfile.md).
+      SERVERNAMN {
+      	# Midsommarnattens tjuv (arcadesv): reläet på 127.0.0.1:8660
+      	handle /net {
+      		reverse_proxy 127.0.0.1:8660
+      	}
+      	handle /health {
+      		reverse_proxy 127.0.0.1:8660
+      	}
+      	handle /mac* {
+      		reverse_proxy 127.0.0.1:8660
+      	}
+
+      	# Kille: bordstjänsten på 127.0.0.1:8787
+      	handle /kille* {
+      		reverse_proxy 127.0.0.1:8787
+      	}
+
+      	# Ormtornet: tornväktaren på 127.0.0.1:8790
+      	handle /ormtornet* {
+      		reverse_proxy 127.0.0.1:8790
+      	}
+
+      	# Reserverad för närvaron, 127.0.0.1:8800. Ingen tjänst än: svarar 502.
+      	handle /narvaro* {
+      		reverse_proxy 127.0.0.1:8800
+      	}
+
+      	handle {
+      		respond "Reläet för Midsommarnattens tjuv" 200
+      	}
+      }
+
+      # En gammal Macs webbläsare klarar inte https: sidan för den och dess fil, över vanlig http.
+      # Allt annat skickas vidare till https.
+      http:// {
+      	handle /mac* {
+      		reverse_proxy 127.0.0.1:8660
+      	}
+      	handle {
+      		redir https://SERVERNAMN{uri} 308
+      	}
+      }
+
+runcmd:
+  - |
+    IP=$(curl -fsS http://169.254.169.254/hetzner/v1/metadata/public-ipv4 || hostname -I | cut -d' ' -f1)
+    NAME=$(echo "$IP" | tr . -).sslip.io
+    sed "/^[[:space:]]*#/!s/SERVERNAMN/$NAME/g" /etc/caddy/Caddyfile.mall > /etc/caddy/Caddyfile
+    echo "Gemensam server: https://$NAME (reläet /net, /health, /mac; /kille; /ormtornet). Macen: $IP port 8661" > /etc/motd
+    systemctl restart caddy
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw allow 8661/tcp
+  - ufw --force enable

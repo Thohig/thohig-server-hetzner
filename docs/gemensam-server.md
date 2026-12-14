@@ -1,0 +1,237 @@
+# Den gemensamma servern
+
+Tre spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille** och
+**Ormtornet**. Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit. Ändras något som rör
+servern: ändra här.
+
+## Vem äger vad
+
+| Del | Ägs av | Var |
+|---|---|---|
+| Ubuntu-grunden, säkerhetsuppdateringar, SSH bara med nycklar | serverrepot | `cloud-init.yaml` |
+| Node och Caddy | serverrepot | `cloud-init.yaml` |
+| Alla vägar i Caddy, också för spel som inte är installerade än | serverrepot | `caddy/Caddyfile` |
+| `ufw` och portlistan | serverrepot | `cloud-init.yaml`, avsnitten Portlistan och Brandväggen nedan |
+| De gemensamma reglerna för spelen | serverrepot | det här dokumentet |
+| Spelets tjänst i systemd, utläggningsskript och kod | spelets repo | se tabellen nedan |
+
+**Gränsen:** ett spel rör aldrig Caddy, `ufw` eller något annat spels filer. Behöver ett spel en ny
+väg eller en ny port ändras det här, i serverrepot.
+
+| Spel | Repo | Installeras med | Spelets egen beskrivning |
+|---|---|---|---|
+| Midsommarnattens tjuv | arcadesv | `tools/relay/server/installera.sh` | `docs/NATVERK.md`, `docs/planer/PLAN_MEDSPELARE.md`, `tools/relay/` |
+| Kille | kille | `deploy/installera.sh` | `docs/server.md`, `docs/oppna-bord.md`, `deploy/` |
+| Ormtornet | ormtornet | `deploy/installera.sh` | `docs/server.md`, `docs/niva4.md`, `docs/salen.md`, `deploy/` |
+
+Läget 2026-12-14.
+
+## Servern
+
+- **Hetzner Cloud CX23** i Helsingfors (hel1): 2 delade vCPU, 4 GB minne, 40 GB disk och
+  20 TB utgående trafik i månaden. Heter "github pages server" i Hetzners konsol.
+- **Ubuntu 26.04** på x86_64, **Node 22** och **Caddy 2.6**, installerade av `cloud-init.yaml`
+  i serverrepot.
+- **Namnet** är `<ip-med-bindestreck>.sslip.io`. Tjänsten sslip.io pekar namnet på IP-adressen,
+  och Caddy hämtar och förnyar ett vanligt Let's Encrypt-certifikat för det. Ingen egen domän.
+- **Adressen står aldrig i något repo.** Den finns bara i hemligheterna i GitHub Actions och
+  på din egen dator. Den syns ändå för den som tittar i webbläsarens nätverksflik; skyddet är
+  gränserna nedan, inte att adressen är hemlig.
+
+## Tjänsterna
+
+Spelens filer kommer alltid från GitHub Pages. Servern tar bara emot spelens meddelanden.
+
+| | Midsommarnattens tjuv | Kille | Ormtornet |
+|---|---|---|---|
+| Tjänst i systemd | `msnt-relay` | `kille-bord` | `ormtornet` (tornväktaren och tornen) |
+| Lyssnar på | 127.0.0.1:8660, och TCP 8661 utåt för Macen | 127.0.0.1:8787 | 127.0.0.1:8790, tornen på unix-uttag |
+| Vägar genom Caddy | `/net`, `/health`, `/mac*` | `/kille*` | `/ormtornet*` |
+| Hälsa | `/health` | `/kille/halsa` | `/ormtornet/halsa` |
+| Minnesgräns | 256 MB | 256 MB (`MemoryMax`) | 1 GB för allt (`MemoryMax`), `GOMEMLIMIT=48MiB` per torn |
+| Sparar på disk | Rapporter om spel som gått isär | Ett bord per fil i `/var/lib/kille-bord/bord` | Annaler och repriser i `/var/lib/ormtornet`, högst 200 MB och 30 dagar |
+| Överlever en omstart | Nej, pågående partier bryts | Ja, borden läses in igen | Nej, pågående vandringar bryts; annalerna och repriserna finns kvar |
+| Om servern ligger nere | Spel på samma nät, och AppleTalk på Mac | Rum i fliken (WebRTC) som reserv | Bara Mac-programmet |
+
+Alla tre tjänsterna körs med `DynamicUser`, `Restart=always` och skydden i systemd
+(`ProtectSystem=strict`, `NoNewPrivileges` och så vidare). Tillsammans får de högst cirka 1,5 GB av
+4 GB. Hela servern använde 641 MB med bara reläet igång (2026-12-12), och ett torn i Ormtornet
+ungefär 20 MB.
+
+## Portlistan
+
+| Port | Vem | Nås |
+|---|---|---|
+| 22 | SSH: du själv, och utläggningen av Kille och Ormtornet från GitHub Actions | utifrån |
+| 80, 443 | Caddy | utifrån |
+| 2019 | Caddys admin-API | bara 127.0.0.1 |
+| 8660 | Reläet (Midsommarnattens tjuv), webben genom Caddy | 127.0.0.1 |
+| 8661 | Reläet, TCP för Macen | utifrån |
+| 8787 | Kille, bordstjänsten | 127.0.0.1 |
+| 8790 | Ormtornet, tornväktaren | 127.0.0.1 |
+| 8800 | Reserverad för närvaron (`/narvaro`), ingen tjänst än | 127.0.0.1 |
+
+Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
+
+## Caddy
+
+- **En hel Caddyfile i serverrepot**, `caddy/Caddyfile`, med alla spelens vägar. Ingen fil
+  importeras och inget spel skriver i den. `cloud-init.yaml` har en kopia, som
+  `verktyg/kontrollera.sh` jämför med originalet.
+- **Vägarna:**
+
+  | Väg | Till | Över vanlig http |
+  |---|---|---|
+  | `/net`, `/health` | 127.0.0.1:8660 | vidare till https |
+  | `/mac*` | 127.0.0.1:8660 | **ja, utan https**: en gammal Macs webbläsare klarar inte https |
+  | `/kille*` | 127.0.0.1:8787 | vidare till https |
+  | `/ormtornet*` | 127.0.0.1:8790 | vidare till https |
+  | `/narvaro*` | 127.0.0.1:8800, reserverad: svarar 502 tills en tjänst finns | vidare till https |
+  | allt annat | svaret "Reläet för Midsommarnattens tjuv" | vidare till https |
+
+  Vidare till https betyder `308` till samma adress över https.
+- **Alla vägar står där från början.** Ett spel som inte är installerat än svarar 502 på sin
+  väg. Därför behöver Caddy inte laddas om när ett spel installeras, och spelens `installera.sh`
+  rör inte Caddy alls.
+- **En omladdning av Caddy stänger alla pågående WebSocket-förbindelser** genom Caddy, i alla
+  tre spelen. Macarna går direkt till 8661 och märker inget. Caddy laddas därför bara om med
+  `caddy/installera.sh`, som väntar tills hälsan i alla tre spelen visar att ingen spelar
+  (docs/byta-caddyfile.md).
+- **Allt nytt i ett spel läggs helst bakom spelets befintliga väg**, så att Caddy inte behöver
+  laddas om. Midsommarnattens tjuv lade hela "hitta en medspelare" bakom `/net` av det skälet.
+  Behöver en ny tjänst en egen väg, reservera den här i god tid och lägg in den vid nästa
+  omladdning, som `/narvaro`.
+
+## Brandväggen
+
+`ufw` på servern släpper in **22, 80, 443 och 8661**. Inget annat. Tjänsterna lyssnar bara på
+127.0.0.1 och nås genom Caddy, utom reläets 8661 för Macen. Port 22 kan inte låsas till din egen
+IP-adress i `ufw`, eftersom utläggningen av Kille och Ormtornet kommer från GitHub Actions.
+
+## Gemensamma regler för spelen
+
+- Tjänsterna tar bara emot anslutningar med `Origin` `https://thohig.github.io`.
+- Gränser per IP-adress: antal förbindelser, nya rum, bord eller torn per timme, och plats i
+  öppna listor. IPv6 räknas per /64, och för Kille också per /48 med fyra gånger gränsen. Caddy
+  sätter `X-Forwarded-For`, som tjänsterna litar på bara när anslutningen kommer från 127.0.0.1.
+- Inga konton. Spelare, och i Ormtornet tornen, får slumpade namn. Ingen fritext går mellan
+  spelare som inte känner varandra.
+- Målet är att IP-adresser bara hålls i minnet och aldrig sparas i spelens filer. Reläets
+  rapporter har inga adresser.
+- Varje tjänst har en hälsoadress som svarar utan att något ändras. Den visar också om någon
+  spelar (`"connections":0`, `"bord":0` och `"torn":0`), så att `caddy/installera.sh` kan vänta.
+- Varje tjänst lyssnar bara på 127.0.0.1, på sin port i portlistan, och har en minnesgräns.
+
+## Hemligheterna i GitHub Actions
+
+| Repo | Hemligheter | Till |
+|---|---|---|
+| arcadesv | `MSNT_RELAY_IP` | Reläets adress, inbyggd i webben och i Mac-versionen |
+| kille | `VITE_BORD_URL` | Bordstjänstens adress i sidan |
+| kille | `KILLE_SSH_HOST`, `KILLE_SSH_KEY`, `KILLE_SSH_KNOWN_HOSTS` | Utläggningen av bordstjänsten |
+| ormtornet | `ORMTORNET_MOLN` | Tornväktarens adress i sidan |
+| ormtornet | `ORMTORNET_SSH_HOST`, `ORMTORNET_SSH_KEY`, `ORMTORNET_SSH_KNOWN_HOSTS` | Utläggningen av tornväktaren |
+
+Serverrepot har inga hemligheter.
+
+**Byts serverns IP-adress** ändras sslip.io-namnet också. Då måste alla adresshemligheterna i
+alla tre repona ändras och alla tre sidorna byggas om. Mac-versionen av Midsommarnattens tjuv
+har adressen inbyggd och behöver en ny utgåva.
+
+## Utläggning
+
+Spelen lägger ut på två olika sätt, och ingen av dem rör Caddy:
+
+- **Midsommarnattens tjuv: servern hämtar.** En timer hämtar en ny `relay.mjs` från GitHub
+  varje timme, och byter när ingen spelar, eller när den nya versionen har väntat ett dygn.
+  `msnt-relay-update.service` gör det direkt. Reläet hämtar dessutom den senaste Mac-versionen
+  från Pages var trettionde minut. Tjänsten och timern installeras av
+  `tools/relay/server/installera.sh` i arcadesv.
+- **Kille och Ormtornet: GitHub skickar.** Ett jobb i Pages-workflowen skickar den nya versionen
+  över SSH till användaren `kille-deploy` eller `ormtornet-deploy`. Nyckeln får bara köra ett
+  tvingat kommando (`/usr/local/bin/kille-bord-deploy` eller `ormtornet-deploy`), som
+  kontrollerar filen, byter och startar om. Svarar tjänsten inte inom 15 sekunder läggs förra
+  versionen tillbaka. Ormtornets tornväktare byter version med SIGHUP, och tornen som pågår kör
+  vidare på sin gamla version.
+
+Ändras protokollet mellan sidan och tjänsten läggs tjänsten ut före sidan.
+
+## Bygga upp servern igen
+
+Ordningen om servern måste göras om från början. Hur en tillfällig server provas på samma sätt
+står i [testa-fran-noll.md](testa-fran-noll.md).
+
+1. **Ny server** hos Hetzner med `cloud-init.yaml` från serverrepot (README.md, Skapa servern).
+   Den ger Ubuntu, Node, Caddy med alla vägar och `ufw`. Inget spel.
+2. **Midsommarnattens tjuv:** kopiera `tools/relay/server/` i arcadesv till servern och kör
+   `sh installera.sh` som root. Den installerar reläet och timern och hämtar `relay.mjs` från
+   GitHub.
+3. **Ny IP-adress:** ändra adresshemligheterna i alla tre repona (se ovan).
+4. **Kille:** kör `sh deploy/installera.sh "<publik nyckel>"` som root, med filerna i
+   `deploy/` bredvid. Lägg den privata nyckeln och serverns värdnyckel i `KILLE_SSH_*`. Pusha
+   till `main`.
+5. **Ormtornet:** samma sak med `deploy/installera.sh` och `ORMTORNET_SSH_*`. Pusha till
+   `main`.
+6. **Kontrollera** `/health`, `/kille/halsa` och `/ormtornet/halsa` genom sslip.io-namnet.
+
+Caddy laddas aldrig om i stegen 2–5: vägarna finns redan.
+
+Annalerna, repriserna och Killes sparade bord följer inte med en ny server. De finns bara i
+`/var/lib/` på den gamla.
+
+## Att lägga till fler spel
+
+**Följ mönstret från Kille och Ormtornet:**
+
+- **I serverrepot först:** en ledig port i portlistan och en väg i `caddy/Caddyfile` (och kopian
+  i `cloud-init.yaml`). Lägg ut den med `caddy/installera.sh` när ingen spelar. Det är den enda
+  omladdningen spelet orsakar, och den kan göras långt innan spelet är klart. Allt nytt i spelet
+  läggs sedan bakom den vägen.
+- **I spelets repo:** en egen tjänst i systemd med `DynamicUser`, minnesgräns och skydden i
+  systemd, på sin port på 127.0.0.1.
+- En `installera.sh` som går att köra igen och som inte rör Caddy eller `ufw`.
+- En utläggningsnyckel som bara får köra ett tvingat kommando, och som lägger tillbaka förra
+  versionen om den nya inte svarar.
+- En hälsoadress som visar om någon spelar, och samma regler som de andra: `Origin`, gränser per
+  IP-adress, slumpade namn och ingen fritext mellan spelare som inte känner varandra.
+  Lägg till hälsoadressen i `tyst()` i `caddy/installera.sh`.
+- Hemligheter i spelets repo för adressen och utläggningen, inte i koden.
+- Uppdatera tabellerna i det här dokumentet.
+
+**Det som blir dyrare för varje spel:**
+
+- **Minnet.** Tjänsterna får idag högst cirka 1,5 GB av 4 GB. Ett spel där servern räknar själv
+  tar mer än ett kortspel. Mät med robotar innan gränsen sätts, som Ormtornet gjorde.
+- **Processorn delas.** CX23 har 2 delade vCPU. Turordningsspel märks knappt, men ett realtidsspel
+  som skickar 20–60 uppdateringar i sekunden kan påverka de andra. Ge tunga tjänster en gräns för
+  processortid (`CPUQuota`).
+- **Fler spel som kräver servern.** Övervakning och säkerhetskopior blir viktigare för varje spel.
+  Ge gärna varje spel en reserv när servern ligger nere, som Killes rum i fliken.
+- **Mer att hålla ordning på.** Varje spel ger fler hemligheter, fler nycklar och fler steg när
+  servern byggs upp igen (se ovan).
+
+**När det är dags att tänka större:**
+
+- När minnet närmar sig 3 GB, eller ett spel behöver mycket processorkraft: uppgradera servern i
+  Hetzners konsol, eller ge det tunga spelet en egen server.
+- När IP-adressen ska bytas, eller spelen blir fler än tre eller fyra: en egen domän gör att
+  tjänster kan flyttas mellan servrar utan att spelen byggs om.
+
+## Kvar att göra
+
+- **Byta Caddyfile på den riktiga servern** till den i serverrepot, med en enda omladdning när
+  ingen spelar ([byta-caddyfile.md](byta-caddyfile.md)). Prova först receptet på en tillfällig
+  server ([testa-fran-noll.md](testa-fran-noll.md)).
+- **Extern övervakning** av de tre hälsoadresserna, med larm till telefonen. Viktigast, eftersom
+  Ormtornet nu kräver servern.
+- **Säkerhetskopior** av `/var/lib/ormtornet` (annalerna) och `/var/lib/kille-bord`, till
+  exempel med Hetzners säkerhetskopior.
+- **Automatiska säkerhetsuppdateringar** med omstarter nattetid.
+- **Kontrollera SSH:** ingen inloggning med lösenord (`cloud-init.yaml` stänger av det på en ny
+  server; kontrollera den riktiga). Port 22 går inte att låsa till din egen IP-adress så länge
+  utläggningen kommer från GitHub Actions.
+- **Trafikvakten** i Ormtornet (`ormtornet-trafik`) räknar trafiken för hela servern men stoppar
+  bara Ormtornet. Flytta den hit om fler spel ska kunna stoppas.
+- **sslip.io är ett beroende** som alla tre spelen delar. En egen domän tar bort det och gör det
+  möjligt att byta server utan att bygga om spelen.

@@ -1,0 +1,50 @@
+# Caddy på den gemensamma servern: alla vägar för alla spel (docs/gemensam-server.md).
+# SERVERNAMN byts mot <ip-med-bindestreck>.sslip.io när filen läggs på servern, av
+# cloud-init.yaml eller caddy/installera.sh. Samma text står i cloud-init.yaml; kör
+# verktyg/kontrollera.sh efter en ändring.
+#
+# Varje omladdning bryter alla WebSocket-förbindelser genom Caddy, i alla spel. Därför står
+# alla vägar här från början, också för spel som inte är installerade än (de svarar 502 tills
+# tjänsten finns), och en ny väg läggs bara till när ingen spelar (docs/byta-caddyfile.md).
+SERVERNAMN {
+	# Midsommarnattens tjuv (arcadesv): reläet på 127.0.0.1:8660
+	handle /net {
+		reverse_proxy 127.0.0.1:8660
+	}
+	handle /health {
+		reverse_proxy 127.0.0.1:8660
+	}
+	handle /mac* {
+		reverse_proxy 127.0.0.1:8660
+	}
+
+	# Kille: bordstjänsten på 127.0.0.1:8787
+	handle /kille* {
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	# Ormtornet: tornväktaren på 127.0.0.1:8790
+	handle /ormtornet* {
+		reverse_proxy 127.0.0.1:8790
+	}
+
+	# Reserverad för närvaron, 127.0.0.1:8800. Ingen tjänst än: svarar 502.
+	handle /narvaro* {
+		reverse_proxy 127.0.0.1:8800
+	}
+
+	handle {
+		respond "Reläet för Midsommarnattens tjuv" 200
+	}
+}
+
+# En gammal Macs webbläsare klarar inte https: sidan för den och dess fil, över vanlig http.
+# Allt annat skickas vidare till https.
+http:// {
+	handle /mac* {
+		reverse_proxy 127.0.0.1:8660
+	}
+	handle {
+		redir https://SERVERNAMN{uri} 308
+	}
+}
