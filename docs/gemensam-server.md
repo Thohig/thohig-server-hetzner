@@ -139,6 +139,11 @@ servern har skickat ut den här månaden, och hur mycket varje spel har skickat:
 - `verktyg/testa-trafikvakt.sh` provar vakten på den egna datorn och körs av
   `verktyg/kontrollera.sh`.
 
+**Trafiken dag för dag** räknas av `vnstat`, som `cloud-init.yaml` installerar och som sparar
+historiken över omstarter. Vakten sparar bara månadens summa, och nätkortets räknare nollas vid
+omstart. `vnstat -d` visar dagarna, `vnstat -m` månaderna och `vnstat -h` timmarna; rx är det som
+kommer in och tx det som går ut. På den riktiga servern räknar den från 2026-12-15.
+
 Vakten byggdes i Ormtornet 2026-12-12 och flyttades hit 2026-12-14, eftersom den räknar hela
 serverns trafik men då bara kunde stoppa Ormtornet.
 
