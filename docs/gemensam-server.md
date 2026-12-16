@@ -1,7 +1,7 @@
 # Den gemensamma servern
 
 Fyra spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
-**Ormtornet** och **Ubåtssim** (ubatssim; vägen och trafikvakten är utlagda, tjänsten inte än, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+**Ormtornet** och **Ubåtssim** (ubatssim; tjänsten är installerad, sidan ansluter när hemligheterna finns, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
 privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit. Ändras något som rör
 servern: ändra här.
 
@@ -311,16 +311,22 @@ och trafikvakten:
 - **Trafikvakten lades ut igen 2026-12-16** med `trafik/installera.sh`, med `ubatssim` i
   `TJANSTER` (det enda som skilde mot servern). Månadens summor för de andra spelen stod kvar, och
   `ubatssim` räknas från 0 tills tjänsten finns.
+- **Ubåtssims tjänst installerades 2026-12-16 22:52 UTC** med `deploy/installera.sh` från ubatssim
+  och en ny utläggningsnyckel, och den första versionen kom genom nyckeln (det tvingade kommandot,
+  `ubatssim-byt` bytte direkt). Efteråt svarade `/ubatssim/halsa` utifrån, en WebSocket med
+  `Origin: https://thohig.github.io` kunde gå med och fick ögonblicksbilder, en annan `Origin`
+  fick 403, och tjänsten använde 29 MB. Nyckeln kan bara köra `ubatssim-deploy`.
 - Kvar i `/etc/caddy/` från förr: `Caddyfile.bak`, `Caddyfile.fore-kille` och
   `Caddyfile.fore-ormtornet`. Ofarliga.
 
 ## Kvar att göra
 
-- **Ubåtssim på servern** (vägen i Caddy och trafikvakten är utlagda 2026-12-16; resten i den här ordningen):
+- **Ubåtssim på servern** (vägen i Caddy, trafikvakten och tjänsten är klara 2026-12-16; kvar är GitHub):
   1. ~~Caddyfile med `/ubatssim*`~~ (utlagd 2026-12-16, se Läget på servern).
   2. ~~`trafik/` igen, så att vakten räknar `ubatssim`~~ (utlagd 2026-12-16).
-  3. `sh deploy/installera.sh "<publik nyckel>"` från ubatssim, och hemligheterna `UBATSSIM_*` i
-     ubatssims GitHub-repo. Första pushen lägger ut tjänsten, och sedan sidan.
+  3. ~~`sh deploy/installera.sh "<publik nyckel>"` från ubatssim~~ (installerad 2026-12-16).
+  4. Hemligheterna `UBATSSIM_SERVER` och `UBATSSIM_SSH_*` i ubatssims GitHub-repo, och en push:
+     då får sidan adressen, och servern läggs ut på samma sätt vid varje push.
 
 - **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
   Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern ovan).
