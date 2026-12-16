@@ -1,7 +1,7 @@
 # Den gemensamma servern
 
 Fyra spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
-**Ormtornet** och **Ubåtssim** (ubatssim; vägen och tjänsten är förberedda, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+**Ormtornet** och **Ubåtssim** (ubatssim; vägen är utlagd, tjänsten inte än, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
 privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit. Ändras något som rör
 servern: ändra här.
 
@@ -27,8 +27,9 @@ väg eller en ny port ändras det här, i serverrepot.
 | Ormtornet | ormtornet | `deploy/installera.sh` | `docs/server.md`, `docs/niva4.md`, `docs/salen.md`, `deploy/` |
 | Ubåtssim | ubatssim | `deploy/installera.sh` | `docs/gemensam-server.md`, `docs/multiplayer.md`, `deploy/`, `server/` |
 
-Läget 2026-12-14. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC, och
-processorgränserna och trafikvakten sedan 10.27 UTC.
+Läget 2026-12-16. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC (med
+`/ubatssim*` sedan 2026-12-16 22:50 UTC), och processorgränserna och trafikvakten sedan
+2026-12-14 10.27 UTC.
 
 ## Servern
 
@@ -302,14 +303,18 @@ och trafikvakten:
   alla tre spelen sin trafik. `trafik/installera.sh` tog över månadens summa från
   `ormtornet-trafik` och tog bort den. `/var/lib/ormtornet-trafik` står kvar. De gamla tjänstefilerna
   ligger i `/root/utlagg-20261214/*.fore`.
+- **`/ubatssim*` lades till i Caddyfile 2026-12-16 22:50 UTC** med `caddy/installera.sh`, när ingen
+  spelade (Killes sista bord hade stängts tomt fem sekunder före). Skillnaden mot den förra var bara
+  Ubåtssims block. Den förra ligger i `/etc/caddy/Caddyfile.fore-20261216-225047`. Efteråt svarade
+  `/`, `/health`, `/kille/halsa` och `/ormtornet/halsa` som förut, `http://<ip>/mac` 200, `/health`
+  över http 308, port 8661 var öppen, och `/ubatssim` och `/narvaro` svarade 502 (ingen tjänst än).
 - Kvar i `/etc/caddy/` från förr: `Caddyfile.bak`, `Caddyfile.fore-kille` och
   `Caddyfile.fore-ormtornet`. Ofarliga.
 
 ## Kvar att göra
 
-- **Ubåtssim på servern** (förberett i repot 2026-12-16, inget på servern än), i den ordningen:
-  1. Caddyfile med `/ubatssim*` läggs ut med `caddy/installera.sh` när ingen spelar
-     ([byta-caddyfile.md](byta-caddyfile.md)).
+- **Ubåtssim på servern** (vägen i Caddy är utlagd 2026-12-16; resten i den här ordningen):
+  1. ~~Caddyfile med `/ubatssim*`~~ (utlagd 2026-12-16, se Läget på servern).
   2. `trafik/` läggs ut igen med `sh trafik/installera.sh`, så att vakten räknar `ubatssim`.
   3. `sh deploy/installera.sh "<publik nyckel>"` från ubatssim, och hemligheterna `UBATSSIM_*` i
      ubatssims GitHub-repo. Första pushen lägger ut tjänsten, och sedan sidan.
