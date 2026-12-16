@@ -1,7 +1,7 @@
 # Den gemensamma servern
 
 Fyra spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
-**Ormtornet** och **Ubåtssim** (ubatssim; vägen är utlagd, tjänsten inte än, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+**Ormtornet** och **Ubåtssim** (ubatssim; vägen och trafikvakten är utlagda, tjänsten inte än, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
 privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit. Ändras något som rör
 servern: ändra här.
 
@@ -308,14 +308,17 @@ och trafikvakten:
   Ubåtssims block. Den förra ligger i `/etc/caddy/Caddyfile.fore-20261216-225047`. Efteråt svarade
   `/`, `/health`, `/kille/halsa` och `/ormtornet/halsa` som förut, `http://<ip>/mac` 200, `/health`
   över http 308, port 8661 var öppen, och `/ubatssim` och `/narvaro` svarade 502 (ingen tjänst än).
+- **Trafikvakten lades ut igen 2026-12-16** med `trafik/installera.sh`, med `ubatssim` i
+  `TJANSTER` (det enda som skilde mot servern). Månadens summor för de andra spelen stod kvar, och
+  `ubatssim` räknas från 0 tills tjänsten finns.
 - Kvar i `/etc/caddy/` från förr: `Caddyfile.bak`, `Caddyfile.fore-kille` och
   `Caddyfile.fore-ormtornet`. Ofarliga.
 
 ## Kvar att göra
 
-- **Ubåtssim på servern** (vägen i Caddy är utlagd 2026-12-16; resten i den här ordningen):
+- **Ubåtssim på servern** (vägen i Caddy och trafikvakten är utlagda 2026-12-16; resten i den här ordningen):
   1. ~~Caddyfile med `/ubatssim*`~~ (utlagd 2026-12-16, se Läget på servern).
-  2. `trafik/` läggs ut igen med `sh trafik/installera.sh`, så att vakten räknar `ubatssim`.
+  2. ~~`trafik/` igen, så att vakten räknar `ubatssim`~~ (utlagd 2026-12-16).
   3. `sh deploy/installera.sh "<publik nyckel>"` från ubatssim, och hemligheterna `UBATSSIM_*` i
      ubatssims GitHub-repo. Första pushen lägger ut tjänsten, och sedan sidan.
 
