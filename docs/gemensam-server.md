@@ -1,7 +1,7 @@
 # Den gemensamma servern
 
-Tre spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille** och
-**Ormtornet**. Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+Fyra spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
+**Ormtornet** och **Ubåtssim** (ubatssim; vägen och tjänsten är förberedda, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
 privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit. Ändras något som rör
 servern: ändra här.
 
@@ -21,10 +21,11 @@ servern: ändra här.
 väg eller en ny port ändras det här, i serverrepot.
 
 | Spel | Repo | Installeras med | Spelets egen beskrivning |
-|---|---|---|---|
+|---|---|---|---|---|
 | Midsommarnattens tjuv | arcadesv | `tools/relay/server/installera.sh` | `docs/NATVERK.md`, `docs/planer/PLAN_MEDSPELARE.md`, `tools/relay/` |
 | Kille | kille | `deploy/installera.sh` | `docs/server.md`, `docs/oppna-bord.md`, `deploy/` |
 | Ormtornet | ormtornet | `deploy/installera.sh` | `docs/server.md`, `docs/niva4.md`, `docs/salen.md`, `deploy/` |
+| Ubåtssim | ubatssim | `deploy/installera.sh` | `docs/gemensam-server.md`, `docs/multiplayer.md`, `deploy/`, `server/` |
 
 Läget 2026-12-14. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC, och
 processorgränserna och trafikvakten sedan 10.27 UTC.
@@ -45,22 +46,22 @@ processorgränserna och trafikvakten sedan 10.27 UTC.
 
 Spelens filer kommer alltid från GitHub Pages. Servern tar bara emot spelens meddelanden.
 
-| | Midsommarnattens tjuv | Kille | Ormtornet |
+| | Midsommarnattens tjuv | Kille | Ormtornet || Ubåtssim |
 |---|---|---|---|
-| Tjänst i systemd | `msnt-relay` | `kille-bord` | `ormtornet` (tornväktaren och tornen) |
-| Lyssnar på | 127.0.0.1:8660, och TCP 8661 utåt för Macen | 127.0.0.1:8787 | 127.0.0.1:8790, tornen på unix-uttag |
-| Vägar genom Caddy | `/net`, `/health`, `/mac*` | `/kille*` | `/ormtornet*` |
-| Hälsa | `/health` | `/kille/halsa` | `/ormtornet/halsa` |
-| Minnesgräns | 256 MB | 256 MB (`MemoryMax`) | 1 GB för allt (`MemoryMax`), `GOMEMLIMIT=48MiB` per torn |
-| Processorgräns (`CPUQuota`) | 100 % | 100 % | 150 % |
-| Sparar på disk | Inget; rapporterna om spel som gått isär står bara i journalen | Ett bord per fil i `/var/lib/kille-bord/bord`, högst 200 bord, och filen tas bort när bordet stängs | Annaler och repriser i `/var/lib/ormtornet`, högst 200 MB och 30 dagar |
-| Överlever en omstart | Nej, pågående partier bryts | Ja, borden läses in igen | Nej, pågående vandringar bryts; annalerna och repriserna finns kvar |
-| Om servern ligger nere | Spel på samma nät, och AppleTalk på Mac | Rum i fliken (WebRTC) som reserv | Bara Mac-programmet |
+| Tjänst i systemd | `msnt-relay` | `kille-bord` | `ormtornet` (tornväktaren och tornen) | `ubatssim` |
+| Lyssnar på | 127.0.0.1:8660, och TCP 8661 utåt för Macen | 127.0.0.1:8787 | 127.0.0.1:8790, tornen på unix-uttag | 127.0.0.1:8801 |
+| Vägar genom Caddy | `/net`, `/health`, `/mac*` | `/kille*` | `/ormtornet*` | `/ubatssim*` |
+| Hälsa | `/health` | `/kille/halsa` | `/ormtornet/halsa` | `/ubatssim/halsa` (`"rum"`: spelarnas ubåtar, utan botarna) |
+| Minnesgräns | 256 MB | 256 MB (`MemoryMax`) | 1 GB för allt (`MemoryMax`), `GOMEMLIMIT=48MiB` per torn | 256 MB (`MemoryMax`); uppmätt ~80 MB med fyra ubåtar |
+| Processorgräns (`CPUQuota`) | 100 % | 100 % | 150 % | 100 % |
+| Sparar på disk | Inget; rapporterna om spel som gått isär står bara i journalen | Ett bord per fil i `/var/lib/kille-bord/bord`, högst 200 bord, och filen tas bort när bordet stängs | Annaler och repriser i `/var/lib/ormtornet`, högst 200 MB och 30 dagar | Inget; världen finns bara i minnet |
+| Överlever en omstart | Nej, pågående partier bryts | Ja, borden läses in igen | Nej, pågående vandringar bryts; annalerna och repriserna finns kvar | Nej, världen börjar om (därför byts versionen bara när ingen spelar) |
+| Om servern ligger nere | Spel på samma nät, och AppleTalk på Mac | Rum i fliken (WebRTC) som reserv | Bara Mac-programmet | Bara startsidan och demon |
 
-Alla tre tjänsterna körs med `DynamicUser`, `Restart=always` och skydden i systemd
-(`ProtectSystem=strict`, `NoNewPrivileges` och så vidare). Tillsammans får de högst cirka 1,5 GB av
-4 GB. Processorgränsen gör att inget spel kan ta båda processorerna: Kille och reläet får högst en
-var, Ormtornet en och en halv. Alla tre har `IPAccounting=yes`, så att trafikvakten ser hur mycket
+Alla fyra tjänsterna körs med `DynamicUser`, `Restart=always` och skydden i systemd
+(`ProtectSystem=strict`, `NoNewPrivileges` och så vidare). Tillsammans får de högst cirka 1,75 GB av
+4 GB. Processorgränsen gör att inget spel kan ta båda processorerna: Kille, reläet och Ubåtssim får
+högst en var, Ormtornet en och en halv. Alla fyra har `IPAccounting=yes`, så att trafikvakten ser hur mycket
 varje spel skickar. Disken växer inte obegränsat i något av spelen, och journalen har systemds egen
 gräns. Hela servern använde 641 MB med bara reläet igång (2026-12-12), och ett torn i Ormtornet
 ungefär 20 MB.
@@ -77,6 +78,7 @@ ungefär 20 MB.
 | 8787 | Kille, bordstjänsten | 127.0.0.1 |
 | 8790 | Ormtornet, tornväktaren | 127.0.0.1 |
 | 8800 | Reserverad för närvaron (`/narvaro`), ingen tjänst än | 127.0.0.1 |
+| 8801 | Ubåtssim, världens server | 127.0.0.1 |
 
 Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
 
@@ -94,6 +96,7 @@ Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
   | `/kille*` | 127.0.0.1:8787 | vidare till https |
   | `/ormtornet*` | 127.0.0.1:8790 | vidare till https |
   | `/narvaro*` | 127.0.0.1:8800, reserverad: svarar 502 tills en tjänst finns | vidare till https |
+  | `/ubatssim*` | 127.0.0.1:8801 | vidare till https |
   | allt annat | svaret "Reläet för Midsommarnattens tjuv" | vidare till https |
 
   Vidare till https betyder `308` till samma adress över https.
@@ -174,11 +177,13 @@ serverns trafik men då bara kunde stoppa Ormtornet.
 | kille | `KILLE_SSH_HOST`, `KILLE_SSH_KEY`, `KILLE_SSH_KNOWN_HOSTS` | Utläggningen av bordstjänsten |
 | ormtornet | `ORMTORNET_MOLN` | Tornväktarens adress i sidan |
 | ormtornet | `ORMTORNET_SSH_HOST`, `ORMTORNET_SSH_KEY`, `ORMTORNET_SSH_KNOWN_HOSTS` | Utläggningen av tornväktaren |
+| ubatssim | `UBATSSIM_SERVER` | Världens adress i sidan (`wss://<namn>/ubatssim`) |
+| ubatssim | `UBATSSIM_SSH_HOST`, `UBATSSIM_SSH_KEY`, `UBATSSIM_SSH_KNOWN_HOSTS` | Utläggningen av världens server |
 
 Serverrepot har inga hemligheter.
 
 **Byts serverns IP-adress** ändras sslip.io-namnet också. Då måste alla adresshemligheterna i
-alla tre repona ändras och alla tre sidorna byggas om. Mac-versionen av Midsommarnattens tjuv
+alla fyra repona ändras och alla fyra sidorna byggas om. Mac-versionen av Midsommarnattens tjuv
 har adressen inbyggd och behöver en ny utgåva.
 
 ## Utläggning
@@ -196,6 +201,12 @@ Spelen lägger ut på två olika sätt, och ingen av dem rör Caddy:
   kontrollerar filen, byter och startar om. Svarar tjänsten inte inom 15 sekunder läggs förra
   versionen tillbaka. Ormtornets tornväktare byter version med SIGHUP, och tornen som pågår kör
   vidare på sin gamla version.
+- **Ubåtssim: GitHub skickar, servern byter när ingen spelar.** Jobbet `server` skickar
+  `main.mjs` över SSH till `ubatssim-deploy`, vars tvingade kommando (`ubatssim-deploy`)
+  kontrollerar filen och lägger den som nästa version. Världen sparas inte, så `ubatssim-byt` byter
+  bara när hälsan visar `"rum":0` (botarna räknas inte): direkt, eller varje minut
+  (`ubatssim-byt.timer`) tills ingen spelar. Svarar den nya versionen inte inom 15 sekunder läggs
+  förra tillbaka. Läget står i `/opt/ubatssim/lage`.
 
 Ändras protokollet mellan sidan och tjänsten läggs tjänsten ut före sidan.
 
@@ -215,11 +226,13 @@ står i [testa-fran-noll.md](testa-fran-noll.md).
    till `main`.
 5. **Ormtornet:** samma sak med `deploy/installera.sh` och `ORMTORNET_SSH_*`. Pusha till
    `main`.
-6. **Trafikvakten:** kopiera `trafik/` i serverrepot till servern och kör `sh installera.sh` som
+6. **Ubåtssim:** samma sak med `deploy/installera.sh` och `UBATSSIM_SSH_*`. Pusha till `main`.
+7. **Trafikvakten:** kopiera `trafik/` i serverrepot till servern och kör `sh installera.sh` som
    root.
-7. **Kontrollera** `/health`, `/kille/halsa` och `/ormtornet/halsa` genom sslip.io-namnet.
+8. **Kontrollera** `/health`, `/kille/halsa`, `/ormtornet/halsa` och `/ubatssim/halsa` genom
+   sslip.io-namnet.
 
-Caddy laddas aldrig om i stegen 2–6: vägarna finns redan.
+Caddy laddas aldrig om i stegen 2–7: vägarna finns redan.
 
 Annalerna, repriserna och Killes sparade bord följer inte med en ny server. De finns bara i
 `/var/lib/` på den gamla.
@@ -293,6 +306,13 @@ och trafikvakten:
   `Caddyfile.fore-ormtornet`. Ofarliga.
 
 ## Kvar att göra
+
+- **Ubåtssim på servern** (förberett i repot 2026-12-16, inget på servern än), i den ordningen:
+  1. Caddyfile med `/ubatssim*` läggs ut med `caddy/installera.sh` när ingen spelar
+     ([byta-caddyfile.md](byta-caddyfile.md)).
+  2. `trafik/` läggs ut igen med `sh trafik/installera.sh`, så att vakten räknar `ubatssim`.
+  3. `sh deploy/installera.sh "<publik nyckel>"` från ubatssim, och hemligheterna `UBATSSIM_*` i
+     ubatssims GitHub-repo. Första pushen lägger ut tjänsten, och sedan sidan.
 
 - **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
   Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern ovan).
