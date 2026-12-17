@@ -33,6 +33,11 @@ SERVERNAMN {
 		reverse_proxy 127.0.0.1:8801
 	}
 
+	# K-114: flerspelets server på 127.0.0.1:8802
+	handle /k114* {
+		reverse_proxy 127.0.0.1:8802
+	}
+
 	# Reserverad för närvaron, 127.0.0.1:8800. Ingen tjänst än: svarar 502.
 	handle /narvaro* {
 		reverse_proxy 127.0.0.1:8800

@@ -7,12 +7,12 @@
 #
 # Steg: skriv den nya filen med serverns namn, kontrollera den med caddy validate, och gör
 # ingenting om den redan är på plats och inläst. Annars spara den gamla som
-# Caddyfile.fore-<tid>, vänta tills reläet, Kille, Ormtornet och Ubåtssim alla visar att ingen spelar, och
+# Caddyfile.fore-<tid>, vänta tills reläet, Kille, Ormtornet, Ubåtssim och K-114 alla visar att ingen spelar, och
 # ladda om. Går det inte läggs den gamla tillbaka. docs/byta-caddyfile.md.
 #
 # Miljövariabler: CADDY_VANTA_MIN (120) och CADDY_VANTA_SEK (30) för väntan, CADDY_ADMIN
-# (http://127.0.0.1:2019), och RELA_HALSA, KILLE_HALSA, ORMTORNET_HALSA och UBATSSIM_HALSA för
-# hälsoadresserna.
+# (http://127.0.0.1:2019), och RELA_HALSA, KILLE_HALSA, ORMTORNET_HALSA, UBATSSIM_HALSA och K114_HALSA
+# för hälsoadresserna.
 set -eu
 cd "$(dirname "$0")"
 
@@ -55,7 +55,7 @@ fi
 # 3. Redan på plats och inläst? Inläst betyder att Caddys admin-API har alla portarna.
 inlast() {
   C=$(curl -fsS -m 3 "$ADMIN/config/" 2> /dev/null || true)
-  for p in 8660 8787 8790 8800 8801; do
+  for p in 8660 8787 8790 8800 8801 8802; do
     printf '%s' "$C" | grep -q "127.0.0.1:$p" || return 1
   done
   return 0
@@ -76,6 +76,9 @@ tyst() {
   # Ubåtssim: "rum" är spelarnas ubåtar (botarna räknas inte).
   U=$(curl -fsS -m 3 "${UBATSSIM_HALSA:-http://127.0.0.1:8801/ubatssim/halsa}" 2> /dev/null || true)
   if [ -n "$U" ] && ! printf '%s' "$U" | grep -q '"rum":0[,}]'; then return 1; fi
+  # K-114: "alla_rum" räknar också rum där starpom väntar på en kapten som tappat anslutningen.
+  P=$(curl -fsS -m 3 "${K114_HALSA:-http://127.0.0.1:8802/k114/halsa}" 2> /dev/null || true)
+  if [ -n "$P" ] && ! printf '%s' "$P" | grep -Eq '"alla_rum": ?0[,}]'; then return 1; fi
   return 0
 }
 MAX_MIN="${CADDY_VANTA_MIN:-120}"
@@ -85,7 +88,7 @@ until tyst; do
     echo "Någon spelar fortfarande efter $MAX_MIN minuter. Inget är ändrat; kör skriptet igen senare." >&2
     exit 2
   fi
-  echo "Någon spelar på reläet, hos Kille, i ett torn eller i Ubåtssim; väntar…"
+  echo "Någon spelar på reläet, hos Kille, i ett torn, i Ubåtssim eller i K-114; väntar…"
   sleep "${CADDY_VANTA_SEK:-30}"
 done
 

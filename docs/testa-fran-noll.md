@@ -43,8 +43,8 @@ Från den egna datorn:
       ingen `-k`).
 - [ ] `curl -sI http://<namn>/health` svarar `308` med `Location: https://<namn>/health`.
 - [ ] `curl -sI http://<ip>/mac` svarar **inte** med 308 (502 nu, eftersom reläet inte finns).
-- [ ] `curl -sI https://<namn>/health`, `/kille/halsa`, `/ormtornet/halsa` och `/narvaro` svarar
-      alla `502`: vägarna finns men tjänsterna inte än.
+- [ ] `curl -sI https://<namn>/health`, `/kille/halsa`, `/ormtornet/halsa`, `/ubatssim/halsa`,
+      `/k114/halsa` och `/narvaro` svarar alla `502`: vägarna finns men tjänsterna inte än.
 
 ## 3. Reläet
 
@@ -79,7 +79,7 @@ Från den egna datorn:
 - [ ] `scp -r trafik root@<ip>:/root/trafik`, och på servern `sh /root/trafik/installera.sh`.
       Den ska inte säga "Obs" om något spel.
 - [ ] `systemctl list-timers servertrafik.timer` visar trafikvakten, och
-      `cat /var/lib/servertrafik/spel` har en rad för vart och ett av de tre spelen.
+      `cat /var/lib/servertrafik/spel` har en rad för vart och ett av spelen i `TJANSTER`.
 - [ ] `systemctl show -p CPUQuotaPerSecUSec msnt-relay kille-bord ormtornet` visar 1s, 1s och
       1.500000s.
 
@@ -88,7 +88,7 @@ Från den egna datorn:
 - [ ] `scp -r caddy root@<ip>:/root/caddy`, och på servern `sh /root/caddy/installera.sh`. Den ska
       säga "redan på plats och inläst" och inte ladda om.
 - [ ] Ändra en kommentar i `/root/caddy/Caddyfile` och kör igen. Den ska vänta om någon spelar,
-      annars spara `Caddyfile.fore-<tid>` och ladda om. Kontrollera alla tre hälsoadresserna igen.
+      annars spara `Caddyfile.fore-<tid>` och ladda om. Kontrollera hälsoadresserna igen.
 - [ ] Öppna ett torn eller ett bord från en lokal sida mot testservern, kör skriptet igen med en
       ny kommentar, och se att det skriver "väntar…" tills det är tomt. Avbryt med Ctrl-C.
 - [ ] Skyddet mot fel namn: `cp /etc/caddy/Caddyfile /root/cf.bak`, byt `<namn>` mot

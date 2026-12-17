@@ -3,7 +3,7 @@
 Checklista för **den enda omladdningen** av Caddy som flyttningen till serverrepot kräver: den
 gamla Caddyfile (reläets block från arcadesv, plus `import`-raderna för Kille och Ormtornet) byts
 mot `caddy/Caddyfile` från serverrepot. Omladdningen bryter alla WebSocket-förbindelser genom
-Caddy i alla tre spelen, så den görs **bara när ingen spelar**. Macarna går direkt till 8661 och
+Caddy i alla spelen, så den görs **bara när ingen spelar**. Macarna går direkt till 8661 och
 märker inget.
 
 Samma checklista gäller för varje senare ändring av `caddy/Caddyfile`.
@@ -47,7 +47,7 @@ från den gamla `cloud-init.yaml` är likadana.
       från serverns adress och avbryter om det inte stämmer med det som står i Caddyfile nu.
 - [ ] Skriptet:
       1. kontrollerar den nya filen med `caddy validate` (inget ändras om den inte går igenom);
-      2. väntar tills alla tre hälsoadresserna visar att ingen spelar, högst 120 minuter
+      2. väntar tills alla hälsoadresserna visar att ingen spelar, högst 120 minuter
          (`CADDY_VANTA_MIN`), och ändrar ingenting om tiden går ut (kod 2: kör igen senare);
       3. sparar den gamla filen som `/etc/caddy/Caddyfile.fore-<tid>`, lägger den nya på plats
          och laddar om, och lägger tillbaka den gamla om omladdningen misslyckas;
@@ -68,7 +68,7 @@ Utifrån, från den egna datorn:
       till https. Macen använder IP-adressen.)
 - [ ] `curl -sI https://<namn>/narvaro` svarar 502 (reserverad, ingen tjänst än).
 - [ ] `nc -vz <ip> 8661` lyckas (Macen).
-- [ ] Öppna alla tre spelen från GitHub Pages och anslut till servern en gång var.
+- [ ] Öppna alla spelen från GitHub Pages och anslut till servern en gång var.
 - [ ] Lägg in grenarna `server-i-eget-repo` i kille, ormtornet och arcadesv i `main`.
 
 ## Gå tillbaka
@@ -79,6 +79,6 @@ Bara om något av spelen inte fungerar efteråt, och när ingen spelar:
       `ormtornet.caddy`. Den gamla filen importerar dem.
 - [ ] `cp /etc/caddy/Caddyfile.fore-<tid> /etc/caddy/Caddyfile`
 - [ ] `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`
-- [ ] `systemctl reload caddy`, och kontrollera de tre hälsoadresserna igen.
+- [ ] `systemctl reload caddy`, och kontrollera hälsoadresserna igen.
 - [ ] Skriv upp vad som gick fel i gemensam-server.md och prova rättelsen på en tillfällig server
       först.
