@@ -2,7 +2,7 @@
 
 Fem spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
 **Ormtornet**, **Ubåtssim** (ubatssim; tjänsten är installerad, sidan ansluter när hemligheterna finns, se Kvar att göra)
-och **K-114** (silent-service-txt; vägen, tjänsten och utläggningen är skrivna, inget är på servern än, se Kvar att göra). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+och **K-114** (silent-service-txt; på servern sedan 2026-12-17). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
 privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit (K-114: `docs/SERVER.md`). Ändras något som rör
 servern: ändra här.
 
@@ -332,6 +332,12 @@ och trafikvakten:
   `ubatssim-byt` bytte direkt). Efteråt svarade `/ubatssim/halsa` utifrån, en WebSocket med
   `Origin: https://thohig.github.io` kunde gå med och fick ögonblicksbilder, en annan `Origin`
   fick 403, och tjänsten använde 29 MB. Nyckeln kan bara köra `ubatssim-deploy`.
+- **K-114 lades till 2026-12-17 16:03 UTC** med `caddy/installera.sh` (ingen spelade; den förra ligger i
+  `/etc/caddy/Caddyfile.fore-20261217-160346`), `trafik/installera.sh` med `k114` i `TJANSTER` och
+  `deploy/installera.sh` från silent-service-txt med en ny utläggningsnyckel. Första versionen kom genom `pages`
+  i Actions 16:07 ("utlagd: 69a5e3132cf7"). Efteråt svarade reläet, Kille, Ormtornet och Ubåtssim som förut,
+  `/k114/halsa` utifrån `{"rum": 0, "spelare": 0, "alla_rum": 0}`, en WebSocket till `/k114` med
+  `Origin: https://thohig.github.io` öppnades och en annan `Origin` fick 403. Flerspelssidan har serverns namn.
 - Kvar i `/etc/caddy/` från förr: `Caddyfile.bak`, `Caddyfile.fore-kille` och
   `Caddyfile.fore-ormtornet`. Ofarliga.
 
@@ -343,13 +349,6 @@ och trafikvakten:
   3. ~~`sh deploy/installera.sh "<publik nyckel>"` från ubatssim~~ (installerad 2026-12-16).
   4. Hemligheterna `UBATSSIM_SERVER` och `UBATSSIM_SSH_*` i ubatssims GitHub-repo, och en push:
      då får sidan adressen, och servern läggs ut på samma sätt vid varje push.
-
-- **K-114 på servern** (allt är skrivet 2026-12-17, inget är utlagt):
-  1. Caddyfile med `/k114*`: `sh caddy/installera.sh` som root, när ingen spelar (väntar själv).
-  2. `trafik/` igen, så att vakten räknar `k114`.
-  3. `sh deploy/installera.sh "<publik nyckel>"` från silent-service-txt, med en ny utläggningsnyckel.
-  4. Hemligheterna `K114_SSH_*` och variabeln `K114_SERVER` i silent-service-txt på GitHub, och `pages` i Actions:
-     då läggs servern ut och sidan får adressen.
 
 - **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
   Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern ovan).
