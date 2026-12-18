@@ -22,7 +22,7 @@ set -eu
 VARNA_GB="${VARNA_GB:-5000}"
 STOPPA_GB="${STOPPA_GB:-15000}"
 ALLA_GB="${ALLA_GB:-18000}"
-TJANSTER="${TRAFIK_TJANSTER:-msnt-relay kille-bord ormtornet ubatssim k114}"
+TJANSTER="${TRAFIK_TJANSTER:-msnt-relay kille-bord ormtornet ubatssim k114 tornet}"
 DIR="${TRAFIK_DIR:-/var/lib/servertrafik}"
 SYSTEMCTL="${TRAFIK_SYSTEMCTL:-systemctl}"
 LOGGER="${TRAFIK_LOGGER:-logger -t servertrafik}"

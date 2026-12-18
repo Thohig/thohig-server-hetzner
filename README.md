@@ -1,7 +1,7 @@
 # Den gemensamma servern
 
 Grunden för servern hos Hetzner som spelen delar: **Midsommarnattens tjuv** (arcadesv),
-**Kille**, **Ormtornet**, **Ubåtssim** och **K-114** (silent-service-txt). Repot äger Ubuntu-grunden, Node, Caddy med alla spelens vägar,
+**Kille**, **Ormtornet**, **Ubåtssim**, **K-114** (silent-service-txt) och **Tornet**. Repot äger Ubuntu-grunden, Node, Caddy med alla spelens vägar,
 brandväggen, trafikvakten, portlistan och de gemensamma reglerna. Spelen äger sin tjänst, sitt
 utläggningsskript och sin kod, i sina egna repon.
 
@@ -33,7 +33,7 @@ Det som är hemligt eller hör till en viss server läggs **aldrig** i repot:
   `cloud-init.yaml`.
 - **Serverns IP-adress och sslip.io-namnet** finns bara i hemligheterna i spelens GitHub Actions
   och på din egen dator (docs/gemensam-server.md, Hemligheterna i GitHub Actions).
-- **Utläggningsnycklarna** för Kille, Ormtornet, Ubåtssim och K-114 skapas när spelen installeras, och den privata
+- **Utläggningsnycklarna** för Kille, Ormtornet, Ubåtssim, K-114 och Tornet skapas när spelen installeras, och den privata
   delen finns bara i spelets hemligheter i GitHub.
 
 `verktyg/kontrollera.sh` letar efter sådant som ser ut som IP-adresser, sslip.io-namn med siffror

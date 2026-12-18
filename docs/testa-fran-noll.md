@@ -44,7 +44,7 @@ Från den egna datorn:
 - [ ] `curl -sI http://<namn>/health` svarar `308` med `Location: https://<namn>/health`.
 - [ ] `curl -sI http://<ip>/mac` svarar **inte** med 308 (502 nu, eftersom reläet inte finns).
 - [ ] `curl -sI https://<namn>/health`, `/kille/halsa`, `/ormtornet/halsa`, `/ubatssim/halsa`,
-      `/k114/halsa` och `/narvaro` svarar alla `502`: vägarna finns men tjänsterna inte än.
+      `/k114/halsa`, `/tornet/halsa` och `/narvaro` svarar alla `502`: vägarna finns men tjänsterna inte än.
 
 ## 3. Reläet
 

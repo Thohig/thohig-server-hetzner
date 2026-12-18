@@ -45,7 +45,7 @@ systemctl start servertrafik.service
 
 # 4. Spelen som inte räknar sin trafik än: de behöver IPAccounting=yes i sin tjänst, från sitt
 #    eget repo.
-for T in msnt-relay kille-bord ormtornet ubatssim k114; do
+for T in msnt-relay kille-bord ormtornet ubatssim k114 tornet; do
   if systemctl cat "$T" > /dev/null 2>&1 && [ "$(systemctl show -p IPAccounting --value "$T")" != yes ]; then
     echo "Obs: $T räknar inte sin trafik (IPAccounting=yes saknas). Installera om tjänsten från spelets repo." >&2
   fi

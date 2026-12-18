@@ -55,7 +55,7 @@ fi
 # 3. Redan på plats och inläst? Inläst betyder att Caddys admin-API har alla portarna.
 inlast() {
   C=$(curl -fsS -m 3 "$ADMIN/config/" 2> /dev/null || true)
-  for p in 8660 8787 8790 8800 8801 8802; do
+  for p in 8660 8787 8790 8800 8801 8802 8803; do
     printf '%s' "$C" | grep -q "127.0.0.1:$p" || return 1
   done
   return 0
@@ -79,6 +79,9 @@ tyst() {
   # K-114: "alla_rum" räknar också rum där starpom väntar på en kapten som tappat anslutningen.
   P=$(curl -fsS -m 3 "${K114_HALSA:-http://127.0.0.1:8802/k114/halsa}" 2> /dev/null || true)
   if [ -n "$P" ] && ! printf '%s' "$P" | grep -Eq '"alla_rum": ?0[,}]'; then return 1; fi
+  # Tornet: huset lever ändå vidare, men de inne och i kön tappar förbindelsen.
+  N=$(curl -fsS -m 3 "${TORNET_HALSA:-http://127.0.0.1:8803/tornet/halsa}" 2> /dev/null || true)
+  if [ -n "$N" ] && ! { printf '%s' "$N" | grep -q '"spelare":0[,}]' && printf '%s' "$N" | grep -q '"kö":0[,}]'; }; then return 1; fi
   return 0
 }
 MAX_MIN="${CADDY_VANTA_MIN:-120}"
@@ -88,7 +91,7 @@ until tyst; do
     echo "Någon spelar fortfarande efter $MAX_MIN minuter. Inget är ändrat; kör skriptet igen senare." >&2
     exit 2
   fi
-  echo "Någon spelar på reläet, hos Kille, i ett torn, i Ubåtssim eller i K-114; väntar…"
+  echo "Någon spelar på reläet, hos Kille, i ett torn, i Ubåtssim, i K-114 eller i Tornet; väntar…"
   sleep "${CADDY_VANTA_SEK:-30}"
 done
 

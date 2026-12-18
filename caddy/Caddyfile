@@ -38,6 +38,11 @@ SERVERNAMN {
 		reverse_proxy 127.0.0.1:8802
 	}
 
+	# Tornet: huset som alla delar på 127.0.0.1:8803
+	handle /tornet* {
+		reverse_proxy 127.0.0.1:8803
+	}
+
 	# Reserverad för närvaron, 127.0.0.1:8800. Ingen tjänst än: svarar 502.
 	handle /narvaro* {
 		reverse_proxy 127.0.0.1:8800

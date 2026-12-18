@@ -66,13 +66,13 @@ grep -q 'stop ormtornet' "$T/logg" && fel "Ormtornet ska inte stoppas än"
 
 # 6. Över gränsen för alla.
 kor 2026-12 119 15 0 17
-for S in msnt-relay kille-bord ormtornet ubatssim k114; do
+for S in msnt-relay kille-bord ormtornet ubatssim k114 tornet; do
   grep -qx "stop $S" "$T/logg" || fel "$S ska stoppas över ALLA_GB"
 done
 
 # 7. Ny månad: allt startas igen, summorna nollas.
 kor 2027-01 120 16 0 18
-for S in msnt-relay kille-bord ormtornet ubatssim k114; do
+for S in msnt-relay kille-bord ormtornet ubatssim k114 tornet; do
   grep -qx "start $S" "$T/logg" || fel "$S ska startas vid ny månad"
 done
 [ ! -f "$T/vakt/stoppade" ] || fel "stoppade ska tas bort vid ny månad"
@@ -83,6 +83,6 @@ rm -rf "$T/vakt" "$T/r"; mkdir "$T/r"
 echo 0 > "$T/tx"; : > "$T/logg"; kor 2026-12 0 0 0 0; rm -f "$T/r/"*
 echo $((16 * G)) > "$T/tx"; : > "$T/logg"
 faketime_manad=2026-12 sh -c 'date() { echo "$faketime_manad"; }; . "$0"' "$VAKT"
-[ "$(stoppade)" = "msnt-relay kille-bord ormtornet ubatssim k114 " ] || fel "utan räkning ska alla stoppas, är: $(stoppade)"
+[ "$(stoppade)" = "msnt-relay kille-bord ormtornet ubatssim k114 tornet " ] || fel "utan räkning ska alla stoppas, är: $(stoppade)"
 
 [ "$FEL" -eq 0 ] && echo "ok: trafikvakten" || { echo "Trafikvakten: något är fel; se ovan." >&2; exit 1; }

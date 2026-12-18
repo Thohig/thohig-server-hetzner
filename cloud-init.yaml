@@ -69,6 +69,11 @@ write_files:
       		reverse_proxy 127.0.0.1:8802
       	}
 
+      	# Tornet: huset som alla delar på 127.0.0.1:8803
+      	handle /tornet* {
+      		reverse_proxy 127.0.0.1:8803
+      	}
+
       	# Reserverad för närvaron, 127.0.0.1:8800. Ingen tjänst än: svarar 502.
       	handle /narvaro* {
       		reverse_proxy 127.0.0.1:8800
@@ -95,7 +100,7 @@ runcmd:
     IP=$(curl -fsS http://169.254.169.254/hetzner/v1/metadata/public-ipv4 || hostname -I | cut -d' ' -f1)
     NAME=$(echo "$IP" | tr . -).sslip.io
     sed "/^[[:space:]]*#/!s/SERVERNAMN/$NAME/g" /etc/caddy/Caddyfile.mall > /etc/caddy/Caddyfile
-    echo "Gemensam server: https://$NAME (reläet /net, /health, /mac; /kille; /ormtornet; /ubatssim; /k114). Macen: $IP port 8661" > /etc/motd
+    echo "Gemensam server: https://$NAME (reläet /net, /health, /mac; /kille; /ormtornet; /ubatssim; /k114; /tornet). Macen: $IP port 8661" > /etc/motd
     systemctl restart caddy
   - ufw default deny incoming
   - ufw default allow outgoing
