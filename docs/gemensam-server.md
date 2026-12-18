@@ -2,8 +2,7 @@
 
 Sex spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
 **Ormtornet**, **Ubåtssim** (ubatssim; tjänsten är installerad, sidan ansluter när hemligheterna finns, se Kvar att göra),
-**K-114** (silent-service-txt; på servern sedan 2026-12-17) och **Tornet** (tornet; vägen och porten finns, tjänsten
-installeras med `deploy/installera.sh` där). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+**K-114** (silent-service-txt; på servern sedan 2026-12-17) och **Tornet** (tornet; på servern sedan 2026-12-18). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
 privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit (K-114: `docs/SERVER.md`). Ändras något som rör
 servern: ändra här.
 
@@ -31,8 +30,8 @@ väg eller en ny port ändras det här, i serverrepot.
 | K-114 | silent-service-txt | `deploy/installera.sh` | `docs/SERVER.md`, `docs/PLAN_VARLDEN_D3.md`, `deploy/`, `server/` |
 | Tornet | tornet | `deploy/installera.sh` | `UTREDNING-multiplayer.md` (fas 5–7), `deploy/`, `server/` |
 
-Läget 2026-12-16. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC (med
-`/ubatssim*` sedan 2026-12-16 22:50 UTC), och processorgränserna och trafikvakten sedan
+Läget 2026-12-18. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC (med
+`/ubatssim*` sedan 2026-12-16 22:50 UTC och `/tornet*` sedan 2026-12-18 09:33 UTC), och processorgränserna och trafikvakten sedan
 2026-12-14 10.27 UTC.
 
 ## Servern
@@ -353,6 +352,12 @@ och trafikvakten:
   i Actions 16:07 ("utlagd: 69a5e3132cf7"). Efteråt svarade reläet, Kille, Ormtornet och Ubåtssim som förut,
   `/k114/halsa` utifrån `{"rum": 0, "spelare": 0, "alla_rum": 0}`, en WebSocket till `/k114` med
   `Origin: https://thohig.github.io` öppnades och en annan `Origin` fick 403. Flerspelssidan har serverns namn.
+- **Tornet lades till 2026-12-18 09:33 UTC** med `caddy/installera.sh` (ingen spelade; den förra ligger i
+  `/etc/caddy/Caddyfile.fore-20261218-093329`), `trafik/installera.sh` med `tornet` i `TJANSTER` och
+  `deploy/installera.sh` från tornet med en ny utläggningsnyckel. Första versionen kom genom `pages` i Actions
+  10:01 ("utlagd: 1aac144aa75c"). Efteråt svarade `/tornet/halsa` utifrån med `"spelare":0` och dag 1, sidan på
+  GitHub Pages har serverns namn och gick in i huset med samma kontrollsummor, tjänsten använde 42 MB, och
+  trafikvakten räknar `tornet`. Huset ligger i `/var/lib/private/tornet` (`/var/lib/tornet`).
 - Kvar i `/etc/caddy/` från förr: `Caddyfile.bak`, `Caddyfile.fore-kille` och
   `Caddyfile.fore-ormtornet`. Ofarliga.
 
@@ -365,17 +370,10 @@ och trafikvakten:
   4. Hemligheterna `UBATSSIM_SERVER` och `UBATSSIM_SSH_*` i ubatssims GitHub-repo, och en push:
      då får sidan adressen, och servern läggs ut på samma sätt vid varje push.
 
-- **Tornet på servern** (vägen, porten och trafikvakten finns i repot; inget av det är utlagt än):
-  1. Caddyfile med `/tornet*` (`caddy/installera.sh`, när ingen spelar).
-  2. `trafik/` igen, så att vakten räknar `tornet`.
-  3. `sh deploy/installera.sh "<publik nyckel>"` från tornet.
-  4. Hemligheterna `TORNET_SSH_*`, variabeln `TORNET_SERVER` och Pages från GitHub Actions i tornets repo, och
-     en push.
-
 - **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
   Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern ovan).
 - **Extern övervakning** av hälsoadresserna, med larm till telefonen. Viktigast, eftersom
-  Ormtornet nu kräver servern.
+  Ormtornet och Tornet nu kräver servern.
 - **Säkerhetskopior** av `/var/lib/ormtornet` (annalerna), `/var/lib/kille-bord` och `/var/lib/tornet` (huset,
   som inte går att göra om), till exempel med Hetzners säkerhetskopior.
 - **Automatiska säkerhetsuppdateringar** med omstarter nattetid.
