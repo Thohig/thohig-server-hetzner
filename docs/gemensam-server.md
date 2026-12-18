@@ -3,7 +3,7 @@
 Sex spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
 **Ormtornet**, **Ubåtssim** (ubatssim; tjänsten är installerad, sidan ansluter när hemligheterna finns, se Kvar att göra),
 **K-114** (silent-service-txt; på servern sedan 2026-12-17) och **Tornet** (tornet; på servern sedan 2026-12-18). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
-privat). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit (K-114: `docs/SERVER.md`). Ändras något som rör
+**publikt**, som alla spelrepona: inga hemligheter, ingen adress och inga svagheter som inte är rättade skrivs här). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit (K-114: `docs/SERVER.md`). Ändras något som rör
 servern: ändra här.
 
 ## Vem äger vad
