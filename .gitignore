@@ -2,3 +2,5 @@
 # Kopior från servern och ifyllda filer stannar på den egna datorn.
 *.lokal
 *-fore-bytet
+# Orättade säkerhetsfynd och annat som bara ska finnas lokalt.
+privat/
