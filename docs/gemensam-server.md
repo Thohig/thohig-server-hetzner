@@ -85,6 +85,7 @@ ungefär 20 MB.
 | 8801 | Ubåtssim, världens server | 127.0.0.1 |
 | 8802 | K-114, flerspelets server | 127.0.0.1 |
 | 8803 | Tornet, huset | 127.0.0.1 |
+| 8804 | Reserverad för Furstbane (`/furstbane`), ingen tjänst än | 127.0.0.1 |
 
 Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
 
@@ -105,6 +106,7 @@ Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
   | `/ubatssim*` | 127.0.0.1:8801 | vidare till https |
   | `/k114*` | 127.0.0.1:8802 | vidare till https |
   | `/tornet*` | 127.0.0.1:8803 | vidare till https |
+  | `/furstbane*` | 127.0.0.1:8804, reserverad: svarar 502 tills en tjänst finns | vidare till https |
   | allt annat | svaret "Reläet för Midsommarnattens tjuv" | vidare till https |
 
   Vidare till https betyder `308` till samma adress över https.
@@ -369,6 +371,14 @@ och trafikvakten:
   3. ~~`sh deploy/installera.sh "<publik nyckel>"` från ubatssim~~ (installerad 2026-12-16).
   4. Hemligheterna `UBATSSIM_SERVER` och `UBATSSIM_SSH_*` i ubatssims GitHub-repo, och en push:
      då får sidan adressen, och servern läggs ut på samma sätt vid varje push.
+
+- **Furstbane på servern** (turordningsspel för 2–4 spelare, repot `furstbane`; vägen, porten, väntan och
+  trafikvakten finns i det här repot, men inget är utlagt och tjänsten är inte byggd):
+  1. Caddyfile med `/furstbane*` (`caddy/installera.sh`, när ingen spelar).
+  2. `trafik/` igen, så att vakten räknar `furstbane`.
+  3. Tjänsten `furstbane` på 127.0.0.1:8804 med `deploy/installera.sh` i spelets repo. Hälsan `/furstbane/halsa`
+     ska visa `"spelare"`: antalet anslutna, `0` när ingen spelar.
+  4. Hemligheterna och variabeln i spelets repo, och raderna i tabellerna ovan.
 
 - **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
   Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern ovan).
