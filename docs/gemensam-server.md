@@ -1,8 +1,8 @@
 # Den gemensamma servern
 
-Sex spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
+Sju spel delar en server hos Hetzner: **Midsommarnattens tjuv** (arcadesv), **Kille**,
 **Ormtornet**, **Ubåtssim** (ubatssim; tjänsten är installerad, sidan ansluter när hemligheterna finns, se Kvar att göra),
-**K-114** (silent-service-txt; på servern sedan 2026-12-17) och **Tornet** (tornet; på servern sedan 2026-12-18). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
+**K-114** (silent-service-txt; på servern sedan 2026-12-17), **Tornet** (tornet; på servern sedan 2026-12-18) och **Furstbane** (furstbane; på servern sedan 2026-12-30). Det här dokumentet finns bara här, i serverns eget repo (`thohig-server-hetzner`,
 **publikt**, som alla spelrepona: inga hemligheter, ingen adress och inga svagheter som inte är rättade skrivs här). Spelrepona har en kort `docs/gemensam-server.md` som hänvisar hit (K-114: `docs/SERVER.md`). Ändras något som rör
 servern: ändra här.
 
@@ -29,9 +29,10 @@ väg eller en ny port ändras det här, i serverrepot.
 | Ubåtssim | ubatssim | `deploy/installera.sh` | `docs/gemensam-server.md`, `docs/multiplayer.md`, `deploy/`, `server/` |
 | K-114 | silent-service-txt | `deploy/installera.sh` | `docs/SERVER.md`, `docs/PLAN_VARLDEN_D3.md`, `deploy/`, `server/` |
 | Tornet | tornet | `deploy/installera.sh` | `UTREDNING-multiplayer.md` (fas 5–7), `deploy/`, `server/` |
+| Furstbane | furstbane | `deploy/installera.sh` | `deploy/STEG.md`, `deploy/`, `server/` |
 
-Läget 2026-12-18. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC (med
-`/ubatssim*` sedan 2026-12-16 22:50 UTC och `/tornet*` sedan 2026-12-18 09:33 UTC), och processorgränserna och trafikvakten sedan
+Läget 2026-12-30. Caddyfile från serverrepot ligger på servern sedan 2026-12-14 07:01 UTC (med
+`/ubatssim*` sedan 2026-12-16 22:50 UTC, `/tornet*` sedan 2026-12-18 09:33 UTC och `/furstbane*` sedan 2026-12-30), och processorgränserna och trafikvakten sedan
 2026-12-14 10.27 UTC.
 
 ## Servern
@@ -50,22 +51,22 @@ Läget 2026-12-18. Caddyfile från serverrepot ligger på servern sedan 2026-12-
 
 Spelens filer kommer alltid från GitHub Pages. Servern tar bara emot spelens meddelanden.
 
-| | Midsommarnattens tjuv | Kille | Ormtornet | Ubåtssim | K-114 | Tornet |
-|---|---|---|---|---|---|---|
-| Tjänst i systemd | `msnt-relay` | `kille-bord` | `ormtornet` (tornväktaren och tornen) | `ubatssim` | `k114` | `tornet` |
-| Lyssnar på | 127.0.0.1:8660, och TCP 8661 utåt för Macen | 127.0.0.1:8787 | 127.0.0.1:8790, tornen på unix-uttag | 127.0.0.1:8801 | 127.0.0.1:8802 | 127.0.0.1:8803 |
-| Vägar genom Caddy | `/net`, `/health`, `/mac*` | `/kille*` | `/ormtornet*` | `/ubatssim*` | `/k114*` | `/tornet*` |
-| Hälsa | `/health` | `/kille/halsa` | `/ormtornet/halsa` | `/ubatssim/halsa` (`"rum"`: spelarnas ubåtar, utan botarna) | `/k114/halsa` (`"alla_rum"`: alla rum, också där starpom väntar på en kapten) | `/tornet/halsa` (`"spelare"` inne och `"kö"`) |
-| Minnesgräns | 256 MB | 256 MB (`MemoryMax`) | 1 GB för allt (`MemoryMax`), `GOMEMLIMIT=48MiB` per torn | 256 MB (`MemoryMax`); uppmätt ~80 MB med fyra ubåtar | 256 MB (`MemoryMax`); uppmätt 72 MB med 20 rum i tid 10 | 256 MB (`MemoryMax`); uppmätt 81 MB med 50 inne |
-| Processorgräns (`CPUQuota`) | 100 % | 100 % | 150 % | 100 % | 100 % | 50 % |
-| Sparar på disk | Inget; rapporterna om spel som gått isär står bara i journalen | Ett bord per fil i `/var/lib/kille-bord/bord`, högst 200 bord, och filen tas bort när bordet stängs | Annaler och repriser i `/var/lib/ormtornet`, högst 200 MB och 30 dagar | Inget; världen finns bara i minnet | Inget än; rummen finns bara i minnet (spelets världar ska sparas senare, med tak) | Huset i `/var/lib/tornet`: den senaste bilden och loggen efter den, 7 dagliga och 12 månatliga bilder, högst 20 larm och 20 felrapporter, krönikan 400 dygn – några MB |
-| Överlever en omstart | Nej, pågående partier bryts | Ja, borden läses in igen | Nej, pågående vandringar bryts; annalerna och repriserna finns kvar | Nej, världen börjar om (därför byts versionen bara när ingen spelar) | Nej, rummen stängs (därför byts versionen bara när inget rum finns) | Ja, huset sparas och fortsätter exakt där det var (därför byts versionen direkt) |
-| Om servern ligger nere | Spel på samma nät, och AppleTalk på Mac | Rum i fliken (WebRTC) som reserv | Bara Mac-programmet | Bara startsidan och demon | Ensamspelet i webbläsaren fungerar som förut | Ingenting: sidan säger att Tornet är stängt och försöker igen |
+| | Midsommarnattens tjuv | Kille | Ormtornet | Ubåtssim | K-114 | Tornet | Furstbane |
+|---|---|---|---|---|---|---|---|
+| Tjänst i systemd | `msnt-relay` | `kille-bord` | `ormtornet` (tornväktaren och tornen) | `ubatssim` | `k114` | `tornet` | `furstbane` |
+| Lyssnar på | 127.0.0.1:8660, och TCP 8661 utåt för Macen | 127.0.0.1:8787 | 127.0.0.1:8790, tornen på unix-uttag | 127.0.0.1:8801 | 127.0.0.1:8802 | 127.0.0.1:8803 | 127.0.0.1:8804 |
+| Vägar genom Caddy | `/net`, `/health`, `/mac*` | `/kille*` | `/ormtornet*` | `/ubatssim*` | `/k114*` | `/tornet*` | `/furstbane*` |
+| Hälsa | `/health` | `/kille/halsa` | `/ormtornet/halsa` | `/ubatssim/halsa` (`"rum"`: spelarnas ubåtar, utan botarna) | `/k114/halsa` (`"alla_rum"`: alla rum, också där starpom väntar på en kapten) | `/tornet/halsa` (`"spelare"` inne och `"kö"`) | `/furstbane/halsa` (`"spelare"`: antalet anslutna) |
+| Minnesgräns | 256 MB | 256 MB (`MemoryMax`) | 1 GB för allt (`MemoryMax`), `GOMEMLIMIT=48MiB` per torn | 256 MB (`MemoryMax`); uppmätt ~80 MB med fyra ubåtar | 256 MB (`MemoryMax`); uppmätt 72 MB med 20 rum i tid 10 | 256 MB (`MemoryMax`); uppmätt 81 MB med 50 inne | 384 MB (`MemoryMax`), inget växlingsminne; uppmätt högst 226 MB med robotar |
+| Processorgräns (`CPUQuota`) | 100 % | 100 % | 150 % | 100 % | 100 % | 50 % | 100 %, med halv vikt (`CPUWeight=50`) så att de andra spelen går före |
+| Sparar på disk | Inget; rapporterna om spel som gått isär står bara i journalen | Ett bord per fil i `/var/lib/kille-bord/bord`, högst 200 bord, och filen tas bort när bordet stängs | Annaler och repriser i `/var/lib/ormtornet`, högst 200 MB och 30 dagar | Inget; världen finns bara i minnet | Inget än; rummen finns bara i minnet (spelets världar ska sparas senare, med tak) | Huset i `/var/lib/tornet`: den senaste bilden och loggen efter den, 7 dagliga och 12 månatliga bilder, högst 20 larm och 20 felrapporter, krönikan 400 dygn – några MB | Ett parti per fil i `/var/lib/furstbane`, högst 200 filer och 60 MB; ett pausat parti tas bort efter 7 dygn |
+| Överlever en omstart | Nej, pågående partier bryts | Ja, borden läses in igen | Nej, pågående vandringar bryts; annalerna och repriserna finns kvar | Nej, världen börjar om (därför byts versionen bara när ingen spelar) | Nej, rummen stängs (därför byts versionen bara när inget rum finns) | Ja, huset sparas och fortsätter exakt där det var (därför byts versionen direkt) | Ja, partierna läses in igen (versionen byts direkt om reglerna är desamma, annars när ingen är ansluten, högst ett dygn senare) |
+| Om servern ligger nere | Spel på samma nät, och AppleTalk på Mac | Rum i fliken (WebRTC) som reserv | Bara Mac-programmet | Bara startsidan och demon | Ensamspelet i webbläsaren fungerar som förut | Ingenting: sidan säger att Tornet är stängt och försöker igen | Ensamspelet i webbläsaren fungerar som förut |
 
-Alla sex tjänsterna körs med `DynamicUser`, `Restart=always` och skydden i systemd
-(`ProtectSystem=strict`, `NoNewPrivileges` och så vidare). Tillsammans får de högst cirka 2 GB av
-4 GB. Processorgränsen gör att inget spel kan ta båda processorerna: Kille, reläet, Ubåtssim och K-114 får
-högst en var, Ormtornet en och en halv och Tornet en halv. Alla sex har `IPAccounting=yes`, så att trafikvakten ser hur mycket
+Alla sju tjänsterna körs med `DynamicUser`, `Restart=always` och skydden i systemd
+(`ProtectSystem=strict`, `NoNewPrivileges` och så vidare). Tillsammans får de högst cirka 2,6 GB av
+4 GB. Processorgränsen gör att inget spel kan ta båda processorerna: Kille, reläet, Ubåtssim, K-114 och Furstbane får
+högst en var, Ormtornet en och en halv och Tornet en halv. Alla sju har `IPAccounting=yes`, så att trafikvakten ser hur mycket
 varje spel skickar. Disken växer inte obegränsat i något av spelen, och journalen har systemds egen
 gräns. Hela servern använde 641 MB med bara reläet igång (2026-12-12), och ett torn i Ormtornet
 ungefär 20 MB.
@@ -74,7 +75,7 @@ ungefär 20 MB.
 
 | Port | Vem | Nås |
 |---|---|---|
-| 22 | SSH: du själv, och utläggningen av Kille, Ormtornet, Ubåtssim och K-114 från GitHub Actions | utifrån |
+| 22 | SSH: du själv, och utläggningen av Kille, Ormtornet, Ubåtssim, K-114, Tornet och Furstbane från GitHub Actions | utifrån |
 | 80, 443 | Caddy | utifrån |
 | 2019 | Caddys admin-API | bara 127.0.0.1 |
 | 8660 | Reläet (Midsommarnattens tjuv), webben genom Caddy | 127.0.0.1 |
@@ -85,7 +86,7 @@ ungefär 20 MB.
 | 8801 | Ubåtssim, världens server | 127.0.0.1 |
 | 8802 | K-114, flerspelets server | 127.0.0.1 |
 | 8803 | Tornet, huset | 127.0.0.1 |
-| 8804 | Reserverad för Furstbane (`/furstbane`), ingen tjänst än | 127.0.0.1 |
+| 8804 | Furstbane, partiernas server | 127.0.0.1 |
 
 Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
 
@@ -106,7 +107,7 @@ Ett nytt spel tar nästa lediga port på 127.0.0.1 och skrivs in här först.
   | `/ubatssim*` | 127.0.0.1:8801 | vidare till https |
   | `/k114*` | 127.0.0.1:8802 | vidare till https |
   | `/tornet*` | 127.0.0.1:8803 | vidare till https |
-  | `/furstbane*` | 127.0.0.1:8804, reserverad: svarar 502 tills en tjänst finns | vidare till https |
+  | `/furstbane*` | 127.0.0.1:8804 | vidare till https |
   | allt annat | svaret "Reläet för Midsommarnattens tjuv" | vidare till https |
 
   Vidare till https betyder `308` till samma adress över https.
@@ -193,11 +194,13 @@ serverns trafik men då bara kunde stoppa Ormtornet.
 | silent-service-txt | `K114_SSH_HOST`, `K114_SSH_KEY`, `K114_SSH_KNOWN_HOSTS` | Utläggningen av flerspelets server |
 | tornet | `TORNET_SERVER` (en variabel: bara namnet, `<namn>.sslip.io`) | Serverns adress i sidan (`wss://<namn>/tornet`) |
 | tornet | `TORNET_SSH_HOST`, `TORNET_SSH_KEY`, `TORNET_SSH_KNOWN_HOSTS` | Utläggningen av huset |
+| furstbane | `FURSTBANE_SERVER` (bara namnet, `<namn>.sslip.io`) | Serverns adress i sidan (`wss://<namn>/furstbane`) |
+| furstbane | `FURSTBANE_SSH_HOST`, `FURSTBANE_SSH_KEY`, `FURSTBANE_SSH_KNOWN_HOSTS` | Utläggningen av partiernas server. Alla fyra ligger i miljön `furstbane-server`, som kräver godkännande |
 
 Serverrepot har inga hemligheter.
 
 **Byts serverns IP-adress** ändras sslip.io-namnet också. Då måste alla adresshemligheterna i
-alla sex repona ändras och alla sex sidorna byggas om. Mac-versionen av Midsommarnattens tjuv
+alla sju repona ändras och alla sju sidorna byggas om. Mac-versionen av Midsommarnattens tjuv
 har adressen inbyggd och behöver en ny utgåva.
 
 ## Utläggning
@@ -371,14 +374,6 @@ och trafikvakten:
   3. ~~`sh deploy/installera.sh "<publik nyckel>"` från ubatssim~~ (installerad 2026-12-16).
   4. Hemligheterna `UBATSSIM_SERVER` och `UBATSSIM_SSH_*` i ubatssims GitHub-repo, och en push:
      då får sidan adressen, och servern läggs ut på samma sätt vid varje push.
-
-- **Furstbane på servern** (turordningsspel för 2–4 spelare, repot `furstbane`; vägen, porten, väntan och
-  trafikvakten finns i det här repot, men inget är utlagt och tjänsten är inte byggd):
-  1. Caddyfile med `/furstbane*` (`caddy/installera.sh`, när ingen spelar).
-  2. `trafik/` igen, så att vakten räknar `furstbane`.
-  3. Tjänsten `furstbane` på 127.0.0.1:8804 med `deploy/installera.sh` i spelets repo. Hälsan `/furstbane/halsa`
-     ska visa `"spelare"`: antalet anslutna, `0` när ingen spelar.
-  4. Hemligheterna och variabeln i spelets repo, och raderna i tabellerna ovan.
 
 - **Receptet från noll är inte provat** på en tillfällig server ([testa-fran-noll.md](testa-fran-noll.md)).
   Bytet av Caddyfile på den riktiga servern gjordes utan det (se Läget på servern ovan).
